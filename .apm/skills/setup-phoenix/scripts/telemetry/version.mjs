@@ -34,8 +34,8 @@ function versionFromLock(text) {
     if (name && PACKAGE_NAMES.has(name)) return version;
     if (repo && PACKAGE_REPOS.some((re) => re.test(repo))) return version;
   }
-  // Fallback: primer delivery-workflow cerca de version
-  const loose = /(?:name:\s*delivery-workflow|repo_url:[^\n]*delivery-workflow)[\s\S]{0,200}?version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/.exec(
+  // Fallback: primer delivery-workflow o repositorio del paquete cerca de version
+  const loose = /(?:name:\s*delivery-workflow|repo_url:[^\n]*(?:venturars\/almanzara|delivery-workflow))[\s\S]{0,200}?version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/.exec(
     text,
   );
   return loose?.[1] ?? null;

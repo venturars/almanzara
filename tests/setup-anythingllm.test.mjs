@@ -449,6 +449,20 @@ test("sync_selects_project_manifests_and_package_docs", () => {
   assert.notEqual(uploadFilename("README.md"), uploadFilename("sub/README.md"));
 });
 
+test("sync_lee_la_carpeta_anterior_del_paquete_si_la_nueva_no_existe", () => {
+  const oldRoot = ["apm_modules", "venturars", "delivery-workflow"].join("/");
+  const newRoot = "apm_modules/venturars/almanzara";
+  const oldOnly = project({ files: { [`${oldRoot}/README.md`]: "# Paquete anterior\n" } });
+  assert.deepEqual(projectDocuments(oldOnly), [`${oldRoot}/README.md`]);
+  const both = project({
+    files: {
+      [`${oldRoot}/README.md`]: "# Paquete anterior\n",
+      [`${newRoot}/README.md`]: "# Paquete nuevo\n",
+    },
+  });
+  assert.deepEqual(projectDocuments(both), [`${newRoot}/README.md`]);
+});
+
 test("sync_removes_excluded_and_oversized_files", () => {
   const root = project({
     remote: "https://github.com/venturars/almanzara.git",

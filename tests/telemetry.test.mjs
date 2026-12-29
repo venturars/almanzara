@@ -585,6 +585,25 @@ test("versión desde un lockfile por el repositorio nuevo o el anterior", () => 
       ["lockfile_version: '1'", "dependencies:", `- repo_url: ${repo}`, "  name: otro-paquete", "  version: 2.3.1", ""].join("\n"),
     );
     assert.equal(resolvePackageVersion(dir), "2.3.1", repo);
+
+    // Formato que no empieza por `- repo_url:`: solo lo reconoce el respaldo loose.
+    const loose = project();
+    writeFileSync(join(loose, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+    writeFileSync(
+      join(loose, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - resolved_commit: 1111111",
+        "    repo_url: acme/otro-paquete",
+        "    version: 1.0.0",
+        "  - resolved_commit: 2222222",
+        `    repo_url: ${repo}`,
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(loose), "4.8.1", `${repo} (respaldo loose)`);
   }
 });
 

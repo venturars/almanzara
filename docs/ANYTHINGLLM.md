@@ -23,7 +23,7 @@ El modo `query` es la alternativa estricta: responde solo con la información de
 - Los documentos que selecciona `projectDocFiles` de `setup-docs-rag`, con sus exclusiones y el límite de 512 KB.
 - `AGENTS.md`, `CLAUDE.md`, `README.md` y `GLOSSARY.md` del proyecto, si existen.
 - Los manifiestos de proyecto reconocidos por `MANIFESTS` y conocidos por git; excluye los lockfiles.
-- Del paquete instalado en `apm_modules/venturars/almanzara/`, `README.md`, `GLOSSARY.md`, los documentos `.md`, `.mdx` y `.rst` de `docs/`, y los ficheros `SKILL.md` y `*.agent.md`.
+- Del paquete instalado en `apm_modules/venturars/almanzara/` (o de la carpeta de la instalación anterior al renombre si la nueva aún no existe), `README.md`, `GLOSSARY.md`, los documentos `.md`, `.mdx` y `.rst` de `docs/`, y los ficheros `SKILL.md` y `*.agent.md`.
 
 Un rechazo del collector para un fichero no detiene la sincronización; por ejemplo, puede responder HTTP 500 al subir un `.md` vacío. `sync` guarda el hash del contenido y el motivo en el estado `failed`, y no reintenta ese hash hasta que cambie el contenido. El JSON y el log de `sync` muestran los ficheros rechazados, y `detect` muestra su recuento en `sync.failed`. `sync` compara por contenido, no por commit, así que al ejecutarse en la rama base también sube los cambios sin commit del working tree. `sync` exige HTTP 200 en `GET /api/v1/document/accepted-file-types` antes de subir o borrar; si no obtiene HTTP 200, no sube ni borra nada, conserva `documents` sin cambios y anota el motivo en el log; `apply` espera ese HTTP 200 y, si vence el plazo, avisa y no hace la carga inicial, y al cargar reintenta los ficheros ya marcados como `failed`.
 

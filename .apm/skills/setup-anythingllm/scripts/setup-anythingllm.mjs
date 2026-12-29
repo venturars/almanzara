@@ -568,10 +568,17 @@ function gitManifestFiles(root) {
   }
 }
 
-// SKILL.md, *.agent.md, README.md, GLOSSARY.md y documentos de docs/ del paquete instalado
-// en apm_modules/venturars/almanzara/, aunque git ignore apm_modules.
+// Rutas del paquete instalado: la del repositorio actual y, si aún no existe, la de instalaciones
+// anteriores al renombre. La antigua se compone por partes para no dejar coordenadas antiguas en el código.
+const PACKAGE_ROOTS = [
+  "apm_modules/venturars/almanzara",
+  ["apm_modules", "venturars", "delivery-workflow"].join("/"),
+];
+
+// SKILL.md, *.agent.md, README.md, GLOSSARY.md y documentos de docs/ del paquete instalado,
+// aunque git ignore apm_modules.
 function packageDocumentFiles(root) {
-  const packageRoot = "apm_modules/venturars/almanzara";
+  const packageRoot = PACKAGE_ROOTS.find((rel) => existsSync(join(root, ...rel.split("/")))) ?? PACKAGE_ROOTS[0];
   const base = join(root, ...packageRoot.split("/"));
   const out = [];
   const visit = (dir, rel) => {
