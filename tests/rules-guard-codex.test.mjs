@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { patchPaths, respond, toCalls } from "../rules-guard-codex/.apm/hooks/scripts/rules-guard-codex.mjs";
+import { check as checkR5 } from "../rules-guard-codex/.apm/hooks/scripts/rules/r5-env-file.mjs";
+import { assertR5Message } from "./assert-r5-message.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ADAPTER = join(root, "rules-guard-codex/.apm/hooks/scripts/rules-guard-codex.mjs");
@@ -64,21 +66,7 @@ function denial(response) {
   return out.permissionDecisionReason;
 }
 
-const R5_MESSAGE = [
-  /^R5 ·/,
-  /lo leen los scripts/,
-  /gh\.sh/,
-  /check-status/,
-  /issue-spec/,
-  /manifiesto/,
-  /API pública/,
-  /sin abrirlo/,
-  /nunca el valor/,
-];
-
-function assertR5Message(text) {
-  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
-}
+const MESSAGE = checkR5({ tool: "Read", input: { file_path: ".env" }, commands: [] });
 
 test("codex_rechaza_force_push_con_formato_codex", () => {
   const { response, stdout } = run(bash("git push --force origin work"));
@@ -89,7 +77,9 @@ test("codex_rechaza_force_push_con_formato_codex", () => {
 });
 
 test("codex_apply_patch_aplica_r5_y_r8", () => {
-  assertR5Message(denial(run(patch("*** Update File: .env\n@@\n-A=1\n+A=2")).response));
+  const reason = denial(run(patch("*** Update File: .env\n@@\n-A=1\n+A=2")).response);
+  assertR5Message(reason);
+  assert.equal(reason, MESSAGE);
   const r8 = run(patch("*** Update File: README.md\n@@\n-a\n+b", { agent_type: "code-developer", agent_id: "a1" }));
   assert.match(denial(r8.response), /^R8 ·/);
   assert.equal(run(patch("*** Update File: README.md\n@@\n-a\n+b")).stdout, "");
@@ -99,6 +89,7 @@ test("codex_apply_patch_varios_ficheros_manda_el_primer_rechazo", () => {
   const body = "*** Add File: src/ok.txt\n+x\n*** Update File: .env\n@@\n-A=1\n+A=2\n*** Update File: README.md\n@@\n-a\n+b";
   const reason = denial(run(patch(body, { agent_type: "code-developer", agent_id: "a1" })).response);
   assertR5Message(reason);
+  assert.equal(reason, MESSAGE);
 });
 
 test("codex_traduce_apply_patch_y_spawn_agent", () => {

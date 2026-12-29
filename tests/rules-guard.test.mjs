@@ -6,6 +6,7 @@ import { cpSync, mkdtempSync, realpathSync, mkdirSync, readFileSync, readdirSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertR5Message } from "./assert-r5-message.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE = join(root, "rules-guard-claude");
@@ -58,22 +59,6 @@ function expect(cwd, passes, fails, rule) {
     assert.equal(r.denied, true, `debería rechazarse: ${JSON.stringify(input)}`);
     assert.match(r.reason, new RegExp(`^${rule} ·`), `motivo de ${rule}: ${r.reason}`);
   }
-}
-
-const R5_MESSAGE = [
-  /^R5 ·/,
-  /lo leen los scripts/,
-  /gh\.sh/,
-  /check-status/,
-  /issue-spec/,
-  /manifiesto/,
-  /API pública/,
-  /sin abrirlo/,
-  /nunca el valor/,
-];
-
-function assertR5Message(text) {
-  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
 }
 
 test("r1_force_push", () => {
@@ -241,6 +226,7 @@ test("r5_el_env_no_se_lee_ni_se_sube", () => {
     "R5",
   );
   assertR5Message(run(read("/p/.env"), team).reason);
+  assertR5Message(run(bash("cat .env"), team).reason);
 });
 
 test("r6_el_orquestador_no_espera_con_ordenes_vacias", () => {

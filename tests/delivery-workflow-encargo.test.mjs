@@ -388,7 +388,7 @@ test("code_developer_continuado_lee_solo_su_task", () => {
   assert.ok(validation, "code-developer debe tener el paso 2 de Validación");
   assert.match(
     validation,
-    /Si la sesión es nueva, lee los documentos del proyecto que existan: `docs\/CONSTITUTION\.md`, `docs\/STYLE\.md`, `docs\/ARCHITECTURE\.md` y `docs\/COMMANDS\.md`/,
+    /Si la sesión es nueva, lee los documentos del proyecto que existan \(`docs\/CONSTITUTION\.md` y `docs\/ARCHITECTURE\.md`\), `docs\/STYLE\.md` y `docs\/COMMANDS\.md` solo si el campo `docs` del JSON que devuelve `node "<carpeta de la skill setup-constitution>\/scripts\/setup-constitution\.mjs" detect` los nombra/,
     "sesión nueva: lee los documentos del proyecto",
   );
   assert.match(validation, /read N --section spec,plan --task TASK-NN --round R/, "sesión nueva: spec, plan y task de la ronda");
@@ -823,6 +823,10 @@ test("preflight_de_edicion_en_los_cuatro_agentes", () => {
     ]) {
       assert.match(processing, pattern, `${file}: preflight de edición (${pattern})`);
     }
+    if (file === "concept-tester.agent.md") {
+      assert.match(processing, /Preflight de edición del fichero de reporte/, `${file}: el preflight se limita al reporte`);
+      assert.match(processing, /No edita el repositorio ni la issue: solo escribe el fichero de `Reporte:` fuera del repositorio/, `${file}: solo escribe el reporte`);
+    }
   }
 });
 
@@ -833,10 +837,15 @@ test("lectura_condicional_de_docs_opcionales_en_los_cuatro_agentes", () => {
     assert.ok(text.includes("docs/COMMANDS.md"), `${file}: nombra docs/COMMANDS.md`);
     assert.match(
       text,
-      /aparece[n]? en la salida de `check-status` o `detect`/,
-      `${file}: condiciona la lectura a la salida de check-status o detect`,
+      /el campo `docs` del JSON que devuelve `node "<carpeta de la skill setup-constitution>\/scripts\/setup-constitution\.mjs" detect`/,
+      `${file}: condiciona la lectura al campo docs del JSON de detect`,
     );
-    assert.match(text, /sin sondear su existencia con `read`/, `${file}: no sondea la existencia con read`);
+    assert.match(text, /sin sondear su existencia con `read`, `grep` ni `glob`/, `${file}: no sondea con read, grep ni glob`);
+    assert.doesNotMatch(text, /aparece[n]? en la salida de `check-status` o `detect`/, `${file}: sin la condición anterior`);
+    const existentes = text.match(/documentos del proyecto que existan[^)]*\)/);
+    if (existentes) {
+      assert.doesNotMatch(existentes[0], /docs\/(?:STYLE|COMMANDS)\.md/, `${file}: las dos rutas fuera de la lista incondicional`);
+    }
   }
 });
 
@@ -847,6 +856,12 @@ test("lista_minima_de_herramientas_en_los_cuatro_agentes", () => {
     const tools = text.split("## 4. Herramientas y APIs Asignadas")[1]?.split(/\n## /)[0] ?? "";
     assert.ok(tools, `${file}: sección Herramientas y APIs Asignadas`);
     for (const tool of needed) assert.ok(tools.includes(tool), `${file}: lista mínima incluye ${tool}`);
+    assert.match(tools, /se usan solo las que permite «Contexto y Alcance»/, `${file}: acota las herramientas al contexto`);
+    assert.match(tools, /`subagent` lo lanza solo el orquestador/, `${file}: subagent solo lo lanza el orquestador`);
     assert.match(tools, /no inventes otros nombres como `exec`/, `${file}: prohíbe nombres inventados como exec`);
+    if (file === "concept-tester.agent.md") {
+      assert.match(tools, /no edita el repositorio ni la issue/, `${file}: no edita el repositorio ni la issue`);
+      assert.match(tools, /`write`\/`edit` solo escriben el fichero de `Reporte:` fuera del repositorio/, `${file}: escribe solo el reporte`);
+    }
   }
 });

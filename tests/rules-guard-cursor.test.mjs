@@ -7,6 +7,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { respond, toCall } from "../rules-guard-cursor/.apm/hooks/scripts/rules-guard-cursor.mjs";
+import { check as checkR5 } from "../rules-guard-cursor/.apm/hooks/scripts/rules/r5-env-file.mjs";
+import { assertR5Message } from "./assert-r5-message.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ADAPTER = join(root, "rules-guard-cursor/.apm/hooks/scripts/rules-guard-cursor.mjs");
@@ -43,21 +45,7 @@ function runAdapter(input, raw) {
 
 const shell = (command, extra = {}) => ({ tool_name: "Shell", tool_input: { command }, cwd: repo, ...extra });
 
-const R5_MESSAGE = [
-  /^R5 ·/,
-  /lo leen los scripts/,
-  /gh\.sh/,
-  /check-status/,
-  /issue-spec/,
-  /manifiesto/,
-  /API pública/,
-  /sin abrirlo/,
-  /nunca el valor/,
-];
-
-function assertR5Message(text) {
-  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
-}
+const MESSAGE = checkR5({ tool: "Read", input: { file_path: ".env" }, commands: [] });
 
 test("cursor_rechaza_force_push_con_formato_cursor", () => {
   const { response } = runAdapter(shell("git push --force origin work"));
@@ -76,6 +64,7 @@ test("cursor_rechaza_env_y_git_add_all", () => {
   const env = runAdapter(shell("cat .env")).response;
   assert.equal(env.permission, "deny");
   assertR5Message(env.user_message);
+  assert.equal(env.user_message, MESSAGE);
   const add = runAdapter(shell("git add -A")).response;
   assert.equal(add.permission, "deny");
   assert.match(add.user_message, /^R3 ·/);
@@ -156,6 +145,7 @@ test("cursor_before_read_file_rechaza_el_env", () => {
   const { response, stdout } = runAdapter(readFile(join(repo, ".env")));
   assert.equal(response.permission, "deny");
   assertR5Message(response.user_message);
+  assert.equal(response.user_message, MESSAGE);
   // Su esquema solo admite permission y user_message: otra clave bloquearía la lectura.
   assert.deepEqual(Object.keys(response).sort(), ["permission", "user_message"]);
   assert.doesNotMatch(stdout, /abc123/);
