@@ -97,11 +97,11 @@ Una app gráfica (Electron, un navegador) no tiene pantalla dentro de un contene
 
 - Un hook siempre deja terminar a git: sale con 0 y avisa si Docker no está en marcha.
 - Solo trabaja si cambiaron los ficheros que importan (lockfiles, manifiestos, `Dockerfile`) entre el commit de antes y el de después.
-- Carpeta versionada con `core.hooksPath`, y el comando de una sola vez en el README.
+- Carpeta versionada con `core.hooksPath`, y el comando de una sola vez en el bloque `## Arranque local` del README.
 
 ### Documentación
 
-- README: qué necesita cada ordenador, el comando de una sola vez y el uso diario.
+- README: requisitos de Docker por ordenador, el comando de una sola vez en el bloque `## Arranque local` y las comprobaciones sin cifras en `## Comprobaciones`.
 - Documentación de arquitectura: por qué Docker hace lo que hace y no otra cosa.
 - Comentarios en el `Dockerfile` solo para lo que no se ve: por qué esa base y cómo se actualizan las versiones fijas.
 
@@ -111,7 +111,7 @@ Una app gráfica (Electron, un navegador) no tiene pantalla dentro de un contene
 2. Construir para la otra arquitectura (`--platform linux/amd64` o `linux/arm64`).
 3. Lanzar los flujos de verdad: instalación, servidor o app, y las comprobaciones del proyecto.
 4. `git status` limpio después, y la carpeta de dependencias vacía en el ordenador.
-5. Un clon nuevo, siguiendo solo el README.
+5. Un clon nuevo, siguiendo solo el README: el bloque de `## Arranque local` deja el proyecto listo y las comprobaciones pasan.
 6. `docker compose config` para ver servicios, volúmenes y `target` tal como los aplicará Compose.
 
 Si un paso no se puede hacer (otro sistema operativo, otra arquitectura), dilo en la PR como no probado.

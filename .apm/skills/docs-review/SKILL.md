@@ -23,7 +23,22 @@ La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramien
 
 Están en `<carpeta de esta skill>/assets/`. Léelas al preparar el contenido para cada `--doc`. La de cada fichero termina en `.template.md` salvo `LICENSE.template`, `NOTICE.template` y `env.example.template`.
 
-Lee `assets/reference.md` antes de redactar ([sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper)). Resumen: README con `Requisitos`, `Arranque`, `Cuando algo falla`, `Documentación` y `Desarrollo con agentes` (el uso diario va en `docs/USAGE.md`); `NOTICE` en tres líneas; contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`; `CHANGELOG`, `SECURITY` y `CODE_OF_CONDUCT` en raíz son opcionales.
+Lee `assets/reference.md` antes de redactar ([venturars/swap-p2p-crypto-assets-helper](https://github.com/venturars/swap-p2p-crypto-assets-helper)). Resumen: README con `Requisitos`, `Arranque local`, `Comprobaciones` y, si aplican, `Configuración en .env` y `Documentación`; `NOTICE` en tres líneas; contribución en `docs/CONTRIBUTING.md` si existe la carpeta `docs/`; `CHANGELOG`, `SECURITY` y `CODE_OF_CONDUCT` en raíz son opcionales.
+
+#### Reglas de contenido del README
+
+El README describe lo estable del proyecto: qué es, requisitos, arranque local, variables esenciales, comprobaciones y mapa de documentación. No incluye:
+
+- Recuentos de tests, tablas, migraciones o contratos.
+- Tutoriales paso a paso de servicios externos o de migración.
+- Enumeración exhaustiva de variables de entorno; solo los grupos esenciales.
+- Descripciones de funcionalidades o cuadernos de notas.
+- Tablas de códigos de error.
+- Estado de fases o avance del proyecto.
+
+Un hecho vive en un solo sitio; el README enlaza al documento o a la interfaz que lo desarrolla.
+
+`## Configuración en .env` y `## Documentación` son opcionales. Si un proyecto no tiene un dato para una sección, la sección se omite; no se rellena con «No aplica».
 
 #### Ficheros y delegación
 
@@ -40,7 +55,7 @@ Si `AGENTS.md` falta o está vacío, `detect` lo marca y la skill remite a `/set
 
 - **Tú hablas, el script no**: El script no entrevista ni elige licencia. Tú lees README, manifiestos y `detect`, rellenas las plantillas (sin comentarios HTML ni placeholders) y pasas el contenido con `--from`.
 - **Nunca pisa**: Si el fichero o una variante admitida ya existe, `write` devuelve `conservado` sin tocarlo. No regenera ni completa documentos existentes.
-- **Rechazos**: `write` sale con código distinto de 0 si faltan secciones `##` obligatorias (plantillas markdown), quedan comentarios HTML, placeholders (`TODO`, `TBD`, `[PROJECT_NAME]`, …) o enlaces relativos rotos. Corrige el contenido y repite.
+- **Rechazos**: `write` sale con código distinto de 0 si faltan secciones `##` obligatorias (plantillas markdown), hay secciones `##` fuera de la plantilla, aparecen cifras volátiles (recuentos de tests, tablas, migraciones o contratos) fuera de bloques de código o en comentarios de comandos dentro de bloques, quedan comentarios HTML, placeholders (`TODO`, `TBD`, `[PROJECT_NAME]`, …) o enlaces relativos rotos. Corrige el contenido y repite.
 - **`.env.example`**: es opcional. Pregunta si el proyecto usa variables de entorno antes de crearlo.
 - **Licencia**: no deduzcas la licencia. Si falta `LICENSE`, la persona elige; puedes proponer Apache-2.0 solo si el equipo ya la usa o lo confirma. El texto completo va en `LICENSE`, no solo el identificador SPDX.
 - **Flujo**:

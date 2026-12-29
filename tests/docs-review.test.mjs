@@ -25,39 +25,53 @@ App de ejemplo en una frase.
 
 Node 24.
 
-## Arranque
+## Arranque local
 
-### 1. Entorno de desarrollo
+\`\`\`bash
+npm ci
+docker compose up -d
+cp .env.example .env
+\`\`\`
+
+## Configuración en .env
+
+| Grupo | Variables | Para qué |
+| --- | --- | --- |
+| Servidor | PORT | Puerto de la API. |
+
+## Comprobaciones
+
+\`\`\`bash
+# tests
+npm test
+# lint
+npm run lint
+\`\`\`
+
+## Documentación
+
+- [AGENTS.md](AGENTS.md): reglas para agentes.
+`;
+
+const README_MINIMAL = `# Demo
+
+App de ejemplo en una frase.
+
+## Requisitos
+
+Node 24.
+
+## Arranque local
 
 \`\`\`bash
 npm ci
 \`\`\`
 
-### 2. Servicios locales
+## Comprobaciones
 
-No aplica.
-
-### 3. Variables de entorno
-
-Sin variables obligatorias.
-
-### 4. Configuración del proyecto
-
-Sin pasos extra. Uso diario en docs/USAGE.md.
-
-## Cuando algo falla
-
-| Código | Qué hacer |
-| --- | --- |
-| — | Revisa los logs. |
-
-## Documentación
-
-- [AGENTS.md](AGENTS.md): reglas para agentes.
-
-## Desarrollo con agentes
-
-Ver AGENTS.md.
+\`\`\`bash
+npm test
+\`\`\`
 `;
 
 const CONTRIBUTING_OK = `# Cómo contribuir a demo
@@ -131,6 +145,28 @@ test("write crea README y conserva si ya existe", () => {
   assert.equal(again.result, "conservado");
 });
 
+test("write crea README slim con las secciones nuevas", () => {
+  const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
+  const from = join(root, "readme-slim.md");
+  writeFileSync(from, README_OK);
+  const r = JSON.parse(run(["write", "--doc", "readme", "--from", from, "--root", root]));
+  assert.equal(r.result, "creado");
+  const text = readFileSync(join(root, "README.md"), "utf8");
+  const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
+  assert.deepEqual(headings, [
+    "Requisitos",
+    "Arranque local",
+    "Configuración en .env",
+    "Comprobaciones",
+    "Documentación",
+  ]);
+  assert.match(text, /^# Demo\n\nApp de ejemplo/);
+  assert.doesNotMatch(text, /## Cuando algo falla|## Desarrollo con agentes/);
+  assert.doesNotMatch(text, /^### \d\./m);
+  assert.ok(!text.includes("No aplica"));
+});
+
 test("write no crea CHANGELOG si existe CHANGES.md", () => {
   const root = project();
   put(root, "CHANGES.md", "# Historial\n");
@@ -152,52 +188,73 @@ test("write no crea CHANGELOG si existe CHANGES.md", () => {
 });
 
 test("write rechaza placeholders y comentarios HTML", () => {
+  for (const [extra, pattern] of [
+    ["\nTODO\n", /placeholders/],
+    ["\n<!-- nota -->\n", /comentarios HTML/],
+  ]) {
+    const root = project();
+    put(root, "AGENTS.md", "# Agentes\n");
+    const from = join(root, "bad.md");
+    writeFileSync(from, `${README_OK}${extra}`);
+    assert.throws(() => run(["write", "--doc", "readme", "--from", from, "--root", root]), pattern);
+    assert.equal(existsSync(join(root, "README.md")), false);
+  }
+});
+
+test("write acepta README sin las secciones opcionales", () => {
   const root = project();
-  const from = join(root, "bad.md");
+  const from = join(root, "min.md");
+  writeFileSync(from, README_MINIMAL);
+  const r = JSON.parse(run(["write", "--doc", "readme", "--from", from, "--root", root]));
+  assert.equal(r.result, "creado");
+  assert.ok(existsSync(join(root, "README.md")));
+});
+
+test("write rechaza secciones fuera de la plantilla y no escribe", () => {
+  const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
+  const from = join(root, "extra.md");
+  writeFileSync(from, `${README_OK}\n## Cuando algo falla\n\nRevisa los logs.\n`);
+  assert.throws(
+    () => run(["write", "--doc", "readme", "--from", from, "--root", root]),
+    /Cuando algo falla fuera de la plantilla/,
+  );
+  assert.equal(existsSync(join(root, "README.md")), false);
+});
+
+test("write rechaza cifras volátiles en texto y en comentarios de comandos", () => {
+  for (const body of [
+    `${README_OK}\n21 tablas, 8 migraciones.\n`,
+    README_OK.replace("npm test", "npm test # 576 tests"),
+  ]) {
+    const root = project();
+    put(root, "AGENTS.md", "# Agentes\n");
+    const from = join(root, "volatile.md");
+    writeFileSync(from, body);
+    assert.throws(() => run(["write", "--doc", "readme", "--from", from, "--root", root]), /cifra volátil/i);
+    assert.equal(existsSync(join(root, "README.md")), false);
+  }
+});
+
+test("write rechaza la línea de docs/ERD.md con tablas y migraciones", () => {
+  const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
+  const from = join(root, "erd.md");
   writeFileSync(
     from,
-    `# T
-
-## Requisitos
-
-x
-
-## Arranque
-
-### 1. Entorno de desarrollo
-
-\`\`\`bash
-true
-\`\`\`
-
-### 2. Servicios locales
-
-x
-
-### 3. Variables de entorno
-
-x
-
-### 4. Configuración del proyecto
-
-x
-
-## Cuando algo falla
-
-| Código | Qué hacer |
-| --- | --- |
-| x | x |
-
-## Documentación
-
-x
-
-## Desarrollo con agentes
-
-TODO
-`,
+    `${README_OK}- [docs/ERD.md](docs/ERD.md) — diagrama entidad-relación, 21 tablas, 8 migraciones\n`,
   );
-  assert.throws(() => run(["write", "--doc", "readme", "--from", from, "--root", root]), /rechazado/);
+  assert.throws(() => run(["write", "--doc", "readme", "--from", from, "--root", root]), /cifra volátil/i);
+  assert.equal(existsSync(join(root, "README.md")), false);
+});
+
+test("write acepta cifras en código que no son comentario", () => {
+  const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
+  const from = join(root, "code.md");
+  writeFileSync(from, README_OK.replace("npm test", 'echo "576 tests"'));
+  const r = JSON.parse(run(["write", "--doc", "readme", "--from", from, "--root", root]));
+  assert.equal(r.result, "creado");
 });
 
 test("detect sugiere enlaces rotos en ficheros existentes", () => {
@@ -205,6 +262,17 @@ test("detect sugiere enlaces rotos en ficheros existentes", () => {
   put(root, "README.md", "# X\n\nVer [faltante](no-existe.md).\n");
   const sug = detect(root).files.readme.suggestions;
   assert.ok(sug.some((s) => s.includes("Enlace roto")));
+});
+
+test("detect sugiere secciones fuera de plantilla y cifras volátiles sin editar", () => {
+  const root = project();
+  put(root, "AGENTS.md", "# Agentes\n");
+  const original = `${README_OK.replace("npm test", "npm test # 576 tests")}\n## Cuando algo falla\n\nRevisa los logs.\n`;
+  put(root, "README.md", original);
+  const sug = detect(root).files.readme.suggestions;
+  assert.ok(sug.some((s) => s.includes("Cuando algo falla")));
+  assert.ok(sug.some((s) => /cifra volátil/i.test(s)));
+  assert.equal(readFileSync(join(root, "README.md"), "utf8"), original);
 });
 
 test("la skill tiene ficheros esperados y cabecera válida", () => {
