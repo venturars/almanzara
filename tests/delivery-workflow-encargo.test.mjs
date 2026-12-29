@@ -771,3 +771,32 @@ test("code_tester_separa_fallos_preexistentes", () => {
   assert.match(onFailure, /Si ya fallaba en la suite de partida, anótalo en los fallos preexistentes: no cambia el veredicto/);
   assert.match(onFailure, /Si no, el veredicto es fallo/);
 });
+
+// Lectura acotada: el orquestador pide rangos y no vuelca ficheros ni la issue entera.
+test("orquestador_lee_por_rangos_y_no_vuelca_ficheros_ni_issue_entera", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  assert.match(skill, /`grep -n`[^\n]*`read`[^\n]*`offset`[^\n]*`limit`/, "exige localizar con grep -n y leer con read por rangos");
+  assert.match(skill, /no vuelques ficheros enteros con `cat`, `find` ni `git show`/, "prohíbe volcar ficheros enteros con cat, find o git show");
+  assert.match(skill, /ni encadenes[^\n]*varias lecturas grandes/, "prohíbe encadenar varias lecturas grandes en una orden");
+  assert.match(
+    skill,
+    /`issue-spec read N --section … --task …` por sección o task, no el cuerpo entero salvo la spec completa en ronda 0/,
+    "pide issue-spec read con sección o task, salvo la spec completa en la ronda 0",
+  );
+  assert.match(
+    skill,
+    /encargos a subagentes[^\n]*rutas con números de línea, no fragmentos copiados/,
+    "los encargos a subagentes pasan rutas con números de línea, no fragmentos",
+  );
+});
+
+test("concept_developer_y_concept_tester_acotan_codigo_y_citan_fichero_linea", () => {
+  for (const agent of ["concept-developer.agent.md", "concept-tester.agent.md"]) {
+    const text = readFileSync(join(AGENTS, agent), "utf8");
+    assert.match(
+      text,
+      /Si una comprobación necesita leer un módulo grande, acota por símbolo o rango de líneas y cita `fichero:línea`/,
+      `${agent}: acota la lectura de código y cita fichero:línea`,
+    );
+  }
+});
