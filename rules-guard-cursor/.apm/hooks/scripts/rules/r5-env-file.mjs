@@ -3,7 +3,7 @@ import { basename, gitCall } from "../lib/shell.mjs";
 export const id = "R5";
 
 const MESSAGE =
-  "R5 · El `.env` no se lee ni se sube: guarda el token y las claves. Los scripts leen el token solos. Nombra el fichero, nunca el valor.";
+  "R5 · El `.env` no se lee ni se sube: guarda el token y las claves. El token lo leen los scripts (`gh.sh`, `check-status`, `issue-spec`); la configuración del proyecto sale del manifiesto o de la API pública; si hace falta, nombra el fichero (`.env`) sin abrirlo, nunca el valor.";
 
 const READERS = new Set([
   "cat", "head", "tail", "less", "more", "grep", "egrep", "fgrep", "rg", "bat", "source", ".",

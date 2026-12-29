@@ -60,6 +60,22 @@ function expect(cwd, passes, fails, rule) {
   }
 }
 
+const R5_MESSAGE = [
+  /^R5 ·/,
+  /lo leen los scripts/,
+  /gh\.sh/,
+  /check-status/,
+  /issue-spec/,
+  /manifiesto/,
+  /API pública/,
+  /sin abrirlo/,
+  /nunca el valor/,
+];
+
+function assertR5Message(text) {
+  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
+}
+
 test("r1_force_push", () => {
   expect(
     team,
@@ -224,7 +240,7 @@ test("r5_el_env_no_se_lee_ni_se_sube", () => {
     ],
     "R5",
   );
-  assert.match(run(read("/p/.env"), team).reason, /nunca el valor/);
+  assertR5Message(run(read("/p/.env"), team).reason);
 });
 
 test("r6_el_orquestador_no_espera_con_ordenes_vacias", () => {
@@ -717,7 +733,7 @@ test("r5_grep_y_mas_lectores_del_env", () => {
     ],
     "R5",
   );
-  assert.match(run(grep("/p/.env"), team).reason, /nunca el valor/);
+  assertR5Message(run(grep("/p/.env"), team).reason);
 });
 
 test("r6_solo_sleep_y_true_o_dos_puntos_solos", () => {

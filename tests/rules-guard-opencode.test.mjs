@@ -54,10 +54,27 @@ async function load() {
   };
 }
 
+const R5_MESSAGE = [
+  /^R5 ·/,
+  /lo leen los scripts/,
+  /gh\.sh/,
+  /check-status/,
+  /issue-spec/,
+  /manifiesto/,
+  /API pública/,
+  /sin abrirlo/,
+  /nunca el valor/,
+];
+
+function assertR5Message(text) {
+  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
+}
+
 const rejects = async (hook, event, rule) => {
   await assert.rejects(async () => hook(event), (error) => {
     assert.ok(error instanceof Error);
     assert.match(error.message, new RegExp(`^${rule} ·`));
+    if (rule === "R5") assertR5Message(error.message);
     return true;
   });
 };

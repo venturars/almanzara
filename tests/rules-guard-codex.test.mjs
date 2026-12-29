@@ -64,6 +64,22 @@ function denial(response) {
   return out.permissionDecisionReason;
 }
 
+const R5_MESSAGE = [
+  /^R5 ·/,
+  /lo leen los scripts/,
+  /gh\.sh/,
+  /check-status/,
+  /issue-spec/,
+  /manifiesto/,
+  /API pública/,
+  /sin abrirlo/,
+  /nunca el valor/,
+];
+
+function assertR5Message(text) {
+  for (const pattern of R5_MESSAGE) assert.match(text, pattern);
+}
+
 test("codex_rechaza_force_push_con_formato_codex", () => {
   const { response, stdout } = run(bash("git push --force origin work"));
   assert.match(denial(response), /^R1 ·/);
@@ -73,7 +89,7 @@ test("codex_rechaza_force_push_con_formato_codex", () => {
 });
 
 test("codex_apply_patch_aplica_r5_y_r8", () => {
-  assert.match(denial(run(patch("*** Update File: .env\n@@\n-A=1\n+A=2")).response), /^R5 ·/);
+  assertR5Message(denial(run(patch("*** Update File: .env\n@@\n-A=1\n+A=2")).response));
   const r8 = run(patch("*** Update File: README.md\n@@\n-a\n+b", { agent_type: "code-developer", agent_id: "a1" }));
   assert.match(denial(r8.response), /^R8 ·/);
   assert.equal(run(patch("*** Update File: README.md\n@@\n-a\n+b")).stdout, "");
@@ -82,7 +98,7 @@ test("codex_apply_patch_aplica_r5_y_r8", () => {
 test("codex_apply_patch_varios_ficheros_manda_el_primer_rechazo", () => {
   const body = "*** Add File: src/ok.txt\n+x\n*** Update File: .env\n@@\n-A=1\n+A=2\n*** Update File: README.md\n@@\n-a\n+b";
   const reason = denial(run(patch(body, { agent_type: "code-developer", agent_id: "a1" })).response);
-  assert.match(reason, /^R5 ·/);
+  assertR5Message(reason);
 });
 
 test("codex_traduce_apply_patch_y_spawn_agent", () => {
