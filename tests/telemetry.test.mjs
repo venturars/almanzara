@@ -577,6 +577,17 @@ test("el script de envío y los adaptadores salen con 0 ante cualquier fallo", (
   }
 });
 
+test("versión desde un lockfile por el repositorio nuevo o el anterior", () => {
+  for (const repo of ["venturars/almanzara", "venturars/delivery-workflow"]) {
+    const dir = project();
+    writeFileSync(
+      join(dir, "apm.lock.yaml"),
+      ["lockfile_version: '1'", "dependencies:", `- repo_url: ${repo}`, "  name: otro-paquete", "  version: 2.3.1", ""].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(dir), "2.3.1", repo);
+  }
+});
+
 test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () => {
   const dir = project();
   writeFileSync(join(dir, "apm.yml"), 'name: delivery-workflow\nversion: "9.8.7"\n');
@@ -586,7 +597,7 @@ test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () =
   writeEnv(locked, { PHOENIX_COLLECTOR_ENDPOINT: "http://127.0.0.1:6006" });
   writeFileSync(
     join(locked, "apm.lock.yaml"),
-    ["lockfile_version: '1'", "dependencies:", "- repo_url: venturars/delivery-workflow", "  name: delivery-workflow", "  version: 2.3.1", ""].join("\n"),
+    ["lockfile_version: '1'", "dependencies:", "- repo_url: venturars/almanzara", "  name: delivery-workflow", "  version: 2.3.1", ""].join("\n"),
   );
   const bodies = [];
   const r = await sendTelemetry(
@@ -691,7 +702,7 @@ test("executablesApproveNotes menciona apm approve si hay bloque executables", (
   assert.ok(soft.some((n) => /apm approve/i.test(n)));
 
   const hard = executablesApproveNotes("name: x\nexecutables:\n  allow: {}\n");
-  assert.ok(hard.some((n) => /apm approve venturars\/delivery-workflow/.test(n)));
+  assert.ok(hard.some((n) => /apm approve venturars\/almanzara/.test(n)));
 });
 
 test("adaptadores y send.mjs no son stubs y el plugin usa el prefijo de Phoenix", () => {

@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const PACKAGE_NAMES = new Set(["delivery-workflow"]);
-const PACKAGE_REPOS = [/venturars\/delivery-workflow/, /delivery-workflow/];
+// Se conserva el nombre anterior para leer lockfiles de proyectos que ya tenían instalado el paquete.
+const PACKAGE_REPOS = [/venturars\/almanzara/, /venturars\/delivery-workflow/, /delivery-workflow/];
 
 function readText(path) {
   try {
@@ -27,7 +28,7 @@ function versionFromLock(text) {
   for (const block of blocks) {
     if (!block.trim()) continue;
     const name = /^\s*name:\s*["']?([^\s"']+)/m.exec(block)?.[1];
-    const repo = /^\s*repo_url:\s*["']?([^\s"']+)/m.exec(block)?.[1];
+    const repo = /^\s*(?:-\s*)?repo_url:\s*["']?([^\s"']+)/m.exec(block)?.[1];
     const version = /^\s*version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/m.exec(block)?.[1];
     if (!version) continue;
     if (name && PACKAGE_NAMES.has(name)) return version;

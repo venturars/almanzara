@@ -61,4 +61,4 @@ cp .env.example .env
 
 ## Desarrollo con agentes
 
-<!-- AGENTS.md, paquete en apm.yml (p. ej. venturars/delivery-workflow), /delivery-workflow, rama de integración (staging) y docs/COMMANDS.md#calidad. -->
+<!-- AGENTS.md, paquete en apm.yml (p. ej. venturars/almanzara), /delivery-workflow, rama de integración (staging) y docs/COMMANDS.md#calidad. -->

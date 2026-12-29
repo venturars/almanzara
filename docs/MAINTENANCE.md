@@ -32,7 +32,7 @@ opencode no lista las skills al escribir `/`; Claude Code y Cursor sí. Por eso 
 
 `opencode-commands/` es un paquete APM aparte con `targets: [opencode]`. El `apm.yml` de la raíz lo declara en `dependencies.apm` como `./opencode-commands`, así que se instala con el paquete principal y APM lo deja solo en `.opencode/commands/`. En un proyecto que no usa opencode, `apm install` salta el paquete y avisa de que sus `targets` no coinciden; no falla.
 
-Declara el paquete con la ruta relativa, no como `venturars/delivery-workflow/opencode-commands#vX.Y.Z`. El paquete no puede listarse a sí mismo con otra etiqueta ([Publicar una versión](#publicar-una-versión)): `apm update` pediría dos commits del mismo repositorio. La ruta relativa sale siempre del mismo commit que el paquete principal, y `self-release.py` y la comprobación de la pull request, que solo buscan `venturars/delivery-workflow` o `venturars/delivery-workflow#…`, no la tocan. `tests/skill-commands.test.mjs` lo comprueba. La `version` de `opencode-commands/apm.yml` no se usa: no la cambies.
+Declara el paquete con la ruta relativa, no como `venturars/almanzara/opencode-commands#vX.Y.Z`. El paquete no puede listarse a sí mismo con otra etiqueta ([Publicar una versión](#publicar-una-versión)): `apm update` pediría dos commits del mismo repositorio. La ruta relativa sale siempre del mismo commit que el paquete principal, y `self-release.py` y la comprobación de la pull request, que solo buscan `venturars/almanzara` o `venturars/almanzara#…`, no la tocan. `tests/skill-commands.test.mjs` lo comprueba. La `version` de `opencode-commands/apm.yml` no se usa: no la cambies.
 
 Los prompts salen de las skills y no se editan a mano. Al añadir, renombrar o quitar una skill, o al cambiar su `description`, regenéralos desde la raíz del repositorio y sube el resultado:
 
@@ -84,7 +84,7 @@ Una prueba de unos veinte minutos en un repositorio desechable, para comprobar e
 2. Instala el paquete y crea el `.env` con tu token (ver [El token de GitHub](INSTALLATION.md#el-token-de-github)):
 
    ```bash
-   apm install venturars/delivery-workflow#staging --target opencode
+   apm install venturars/almanzara#staging --target opencode
    echo .env >> .gitignore && git add .gitignore && git commit -m "chore: ignore .env" && git push
    ```
 
@@ -200,7 +200,7 @@ Una prueba de unos veinte minutos en un repositorio desechable, para comprobar e
 
    Si algo falla en Codex, anota en la issue la herramienta, su versión (`codex --version`), la prueba y el mensaje de error. Si una herramienta no se puede probar, anótalo en la issue y no la des por probada.
 
-6. Anota lo que falle: la herramienta, el paso, lo que escribiste y el error. Ábrelo como issue en [este repositorio](https://github.com/venturars/delivery-workflow/issues) con el tipo `fix`.
+6. Anota lo que falle: la herramienta, el paso, lo que escribiste y el error. Ábrelo como issue en [este repositorio](https://github.com/venturars/almanzara/issues) con el tipo `fix`.
 
 7. Borra el repositorio de prueba: `gh auth refresh -s delete_repo` y después `gh repo delete delivery-test --yes`.
 
@@ -253,9 +253,9 @@ Los cambios entran en `staging` por pull request desde su rama de trabajo. Para 
 2. Quien mantiene el paquete abre la pull request de `staging` a `main` y la fusiona.
 3. El push a `main` dispara `release-create-version.yml` («Release: create version»). El workflow busca la última etiqueta `vX.Y.Z`. Si `HEAD` ya tiene etiqueta, no crea otra. Si desde la última etiqueta el único cambio es `version` en `apm.yml` y/o quitar la autodependencia, no llama a la IA ni crea otra etiqueta. Si hay trabajo real, reúne los commits y los ficheros, se los envía a la IA de Groq, calcula la versión nueva, crea la etiqueta y la release con ese resumen y la lista de PR. No hace falta etiquetar a mano.
 
-Tras crear la etiqueta `vX.Y.Z`, el workflow hace checkout de `staging`, escribe `version` en `apm.yml` con `X.Y.Z` (sin la `v`), quita `venturars/delivery-workflow` de `dependencies.apm` si está, y si hay cambios hace commit y `git push` a `staging`. No abre pull request. Si `staging` ya tiene esa versión y no lista el paquete, no crea commit.
+Tras crear la etiqueta `vX.Y.Z`, el workflow hace checkout de `staging`, escribe `version` en `apm.yml` con `X.Y.Z` (sin la `v`), quita `venturars/almanzara` de `dependencies.apm` si está, y si hay cambios hace commit y `git push` a `staging`. No abre pull request. Si `staging` ya tiene esa versión y no lista el paquete, no crea commit.
 
-Este paquete no se lista a sí mismo en `dependencies.apm`. El `apm.yml` de la etiqueta es como el de `v1.2.3`: `mcp` (eur-lex) y nada de `venturars/delivery-workflow#…`. Quien mantiene el repo trabaja con `.apm/` local (`apm install --target …`), no con una etiqueta de GitHub.
+Este paquete no se lista a sí mismo en `dependencies.apm`. El `apm.yml` de la etiqueta es como el de `v1.2.3`: `mcp` (eur-lex) y nada de `venturars/almanzara#…`. Quien mantiene el repo trabaja con `.apm/` local (`apm install --target …`), no con una etiqueta de GitHub.
 
 Si un merge a `main` volviera a traer esa autodependencia, `self-release.py align` la quita y la etiqueta apunta a ese commit, **sin** empujarlo a `main` (otro push a `main` sería otro release).
 

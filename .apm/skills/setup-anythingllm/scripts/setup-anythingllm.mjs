@@ -569,9 +569,9 @@ function gitManifestFiles(root) {
 }
 
 // SKILL.md, *.agent.md, README.md, GLOSSARY.md y documentos de docs/ del paquete instalado
-// en apm_modules/venturars/delivery-workflow/, aunque git ignore apm_modules.
+// en apm_modules/venturars/almanzara/, aunque git ignore apm_modules.
 function packageDocumentFiles(root) {
-  const packageRoot = "apm_modules/venturars/delivery-workflow";
+  const packageRoot = "apm_modules/venturars/almanzara";
   const base = join(root, ...packageRoot.split("/"));
   const out = [];
   const visit = (dir, rel) => {
