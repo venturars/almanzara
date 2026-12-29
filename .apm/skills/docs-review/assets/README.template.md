@@ -1,64 +1,50 @@
 # Nombre del proyecto
 
-<!-- Una o dos frases: qué hace el repo, para quién y cómo se lanza (CLI, notebooks, UI). Patrón: github.com/sergiocortessat/job-helper -->
+<!-- Una o dos frases: qué hace el repo, para quién y la garantía o el límite principal. Patrón: github.com/venturars/swap-p2p-crypto-assets-helper -->
 
 ## Requisitos
 
-<!-- Herramientas y versiones mínimas. Enlaza instalación oficial (uv, Node, Docker…). Indica si hace falta un navegador, API keys o servicios locales. -->
+<!-- Herramientas y versiones mínimas. Enlaza la instalación oficial (uv, Node, Docker…). Indica si hace falta un navegador, API keys o servicios locales. -->
 
-## Arranque
+## Arranque local
 
-<!-- Pasos numerados de puesta en marcha. Usa ### 1., ### 2., … como en el README de referencia. -->
-
-### 1. Entorno de desarrollo
+<!-- Puesta en marcha en un único bloque bash de tres a cinco líneas en orden: copiar .env.example a .env, instalar dependencias, migrar si aplica y lanzar. Sin subapartados ### ni pasos numerados. Seguido de una o dos frases sobre qué abre y dónde viven los datos. -->
 
 ```bash
-<!-- Comando de instalación de dependencias del manifiesto (p. ej. uv sync, npm ci). -->
+<!-- cp .env.example .env si hay variables de entorno. -->
+<!-- Dependencias del manifiesto (uv sync, npm ci…). -->
+<!-- Migraciones si aplican (alembic upgrade head, etc.). -->
+<!-- Lanzar (uv run uvicorn …, npm run dev…). -->
 ```
 
-### 2. Servicios locales
+## Configuración en .env
 
-```bash
-<!-- Si aplica: docker compose up -d u otro servicio; puerto en localhost y volumen de datos. -->
-```
+<!-- Opcional: omite esta sección si el proyecto no usa variables de entorno. Tabla de grupos de variables esenciales, no enumeración exhaustiva. Remite a .env.example para el detalle de cada variable y enlaza al cuaderno o doc del procedimiento si hace falta. Explica la prioridad de .env frente al entorno del proceso y que .env no va a git. Avisos en blockquote si hay telemetría o datos personales en la nube. -->
 
-<!-- Comandos para descargar modelos, migrar BD, etc., si el proyecto lo necesita. -->
-
-### 3. Variables de entorno
-
-```bash
-cp .env.example .env
-```
-
-| Variable | Valor de ejemplo | Para qué |
+| Grupo | Variables | Para qué |
 | --- | --- | --- |
-| <!-- Nombre | ejemplo | una línea por variable relevante. --> |
+| <!-- Grupo | variables esenciales | uso en una frase. --> |
 
-<!-- Explica prioridad: .env vs entorno del proceso; que .env no va a git. Avisos en blockquote si hay telemetría o datos personales en la nube. -->
+## Comprobaciones
 
-### 4. Configuración del proyecto
+<!-- Comandos de linter, formato, tests y migración en un único bloque bash, con un comentario de qué hace cada comando. Sin cifras de recuento. -->
 
 ```bash
-<!-- cp de plantillas a rutas locales ignoradas por git (config/, data/, etc.). -->
+# linter
+<!-- Comando de lint del manifiesto (p. ej. uv run ruff check .). -->
+# formato
+<!-- Comando de formato del manifiesto (p. ej. uv run ruff format --check .). -->
+# tests
+<!-- Comando de tests del manifiesto (p. ej. uv run pytest). -->
+# migración
+<!-- Comando de migración del manifiesto (p. ej. uv run alembic check). -->
 ```
-
-<!-- Pasos manuales (login en un navegador, permisos, CHROME_CDP_URL…). Tabla de variables opcionales del script de arranque si aplica. Uso diario: enlaza docs/USAGE.md y docs/COMMANDS.md si existen. -->
-
-## Cuando algo falla
-
-| Código | Qué hacer |
-| --- | --- |
-| <!-- CÓDIGO | acción breve; enlaza docs/USAGE.md#errores para la lista completa. --> |
 
 ## Documentación
 
-<!-- Lista con guiones y enlaces relativos; una línea de propósito por documento. -->
+<!-- Opcional: omite esta sección si no hay más documentos que enlazar. Lista con guiones y enlaces relativos; una línea de propósito por documento, sin cifras ni estado. Puede cerrarse con una frase de límite del producto si aplica. -->
 
 - [`docs/CONSTITUTION.md`](docs/CONSTITUTION.md): objetivo, alcance, principios y datos personales.
 - [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md): cómo proponer cambios.
 - [`AGENTS.md`](AGENTS.md): reglas para agentes de IA.
 <!-- Añade CONFIGURATION, USAGE, COMMANDS, ARCHITECTURE, STYLE, etc. según existan o vayan a crearse con otras skills. -->
-
-## Desarrollo con agentes
-
-<!-- AGENTS.md, paquete en apm.yml (p. ej. venturars/delivery-workflow), /delivery-workflow, rama de integración (staging) y docs/COMMANDS.md#calidad. -->

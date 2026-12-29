@@ -100,6 +100,61 @@ const headings = (text) =>
     .filter((l) => /^##\s/.test(l))
     .map((l) => l.replace(/^##\s+/, "").trim());
 
+const VOLATILE_NUMBER = /\b\d+\s+(?:tests?|tablas?|migraciones?|contratos?)\b/gi;
+
+function maskCodeKeepComments(text) {
+  let out = "";
+  let fence = null;
+  for (const line of text.replace(/\r/g, "").split("\n")) {
+    const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      const hash = line.indexOf("#");
+      out += hash === -1 ? line.replace(/[^\n]/g, " ") : " ".repeat(hash) + line.slice(hash);
+      if (m && m[1][0] === fence.char && m[1].length >= fence.len && /^\s*$/.test(line.slice(m[0].length))) fence = null;
+    } else if (m) {
+      fence = { char: m[1][0], len: m[1].length };
+      out += line.replace(/[^\n]/g, " ");
+    } else out += line;
+    out += "\n";
+  }
+  return out.slice(0, -1);
+}
+
+function volatileNumbers(text) {
+  return maskCodeKeepComments(text).match(VOLATILE_NUMBER) ?? [];
+}
+
+function templateSections(text) {
+  const sections = [];
+  let fence = null;
+  let current = null;
+  for (const line of text.replace(/\r/g, "").split("\n")) {
+    const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+    if (fence) {
+      if (m && m[1][0] === fence.char && m[1].length >= fence.len && /^\s*$/.test(line.slice(m[0].length))) fence = null;
+      continue;
+    }
+    if (m) {
+      fence = { char: m[1][0], len: m[1].length };
+      continue;
+    }
+    const h = /^##\s+(.+)$/.exec(line);
+    if (h) {
+      current = { name: h[1].trim(), optional: false };
+      sections.push(current);
+      continue;
+    }
+    if (current && /<!--\s*opcional\b/i.test(line)) current.optional = true;
+  }
+  return sections;
+}
+
+function templateAllowedHeadings(template) {
+  const templatePath = join(ASSETS_DIR, template);
+  if (!existsSync(templatePath) || !template.endsWith(".md")) return null;
+  return templateSections(readFileSync(templatePath, "utf8"));
+}
+
 function linkTargets(text) {
   const found = [];
   const open = /\[[^\]]*\]\(/g;
@@ -171,6 +226,18 @@ export function reviewFile(root, rel, text) {
     suggestions.push("Quedan marcadores de plantilla (TODO, TBD o placeholders entre corchetes).");
   }
   suggestions.push(...linkProblems(text, root, rel));
+  if (/^readme(?:\.md)?$/i.test(basename(rel))) {
+    const sections = templateAllowedHeadings(DOCS.readme.template);
+    if (sections) {
+      const allowed = new Set(sections.map((s) => s.name));
+      for (const h of headings(text)) {
+        if (!allowed.has(h)) suggestions.push(`Sección ## ${h} fuera de la plantilla del README.`);
+      }
+    }
+    for (const match of volatileNumbers(visible)) {
+      suggestions.push(`Cifra volátil en el README: «${match}». Deja el comando sin recuento.`);
+    }
+  }
   return suggestions;
 }
 
@@ -282,9 +349,18 @@ export function validateContent({ root, doc, body, targetFile }) {
   const templatePath = join(ASSETS_DIR, template);
   if (existsSync(templatePath) && template.endsWith(".md")) {
     const templateText = readFileSync(templatePath, "utf8");
-    for (const h of headings(templateText)) {
-      if (!headings(body).includes(h)) problems.push(`Falta la sección ## ${h}.`);
+    const sections = templateSections(templateText);
+    const present = headings(body);
+    for (const section of sections) {
+      if (!section.optional && !present.includes(section.name)) problems.push(`Falta la sección ## ${section.name}.`);
     }
+    const allowed = new Set(sections.map((section) => section.name));
+    for (const h of present) {
+      if (!allowed.has(h)) problems.push(`Sección ## ${h} fuera de la plantilla.`);
+    }
+  }
+  for (const match of volatileNumbers(body)) {
+    problems.push(`Cifra volátil: «${match}». Deja el comando sin recuento.`);
   }
   problems.push(...linkProblems(body, root, file));
   return problems;

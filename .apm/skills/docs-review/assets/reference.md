@@ -1,23 +1,26 @@
 # Referencia de documentación de raíz
 
-Patrón tomado de [sergiocortessat/job-helper](https://github.com/sergiocortessat/job-helper): README, NOTICE, LICENSE y contribución en `docs/` cuando existe la carpeta.
+Patrón tomado de [venturars/swap-p2p-crypto-assets-helper](https://github.com/venturars/swap-p2p-crypto-assets-helper): README breve, NOTICE, LICENSE y contribución en `docs/` cuando existe la carpeta.
 
 ## README: secciones `##`
 
 | Sección | Uso |
 | --- | --- |
-| *(párrafo tras el título)* | Qué es el repo, para quién y cómo se ejecuta (una o dos frases). |
+| *(párrafo tras el título)* | Qué es el repo, para quién y la garantía o el límite principal (una o dos frases). |
 | `## Requisitos` | Herramientas, runtime, servicios externos; enlaces a instalación oficial. |
-| `## Arranque` | Puesta en marcha en orden; subpasos con `###` (entorno, servicios, `.env`, datos locales, sesiones manuales…). Tras el arranque, enlaza `docs/USAGE.md` y `docs/COMMANDS.md` si existen; no copies el uso diario entero en el README. |
-| `## Cuando algo falla` | Tabla breve código → acción, o enlace a la tabla completa en `docs/USAGE.md`. |
-| `## Documentación` | Lista de enlaces a `docs/*.md` y `AGENTS.md` con una línea de propósito cada uno. |
-| `## Desarrollo con agentes` | `AGENTS.md`, paquete APM en `apm.yml`, rama de integración y enlace a calidad en `docs/COMMANDS.md`. |
+| `## Arranque local` | Puesta en marcha en un único bloque `bash` de tres a cinco líneas en orden: copiar `.env.example`, instalar, migrar si aplica y lanzar. Sin subapartados `###`. Seguido de una o dos frases sobre qué abre y dónde viven los datos. |
+| `## Configuración en .env` | Opcional. Tabla de grupos de variables esenciales; remite a `.env.example` para el detalle y enlaza al cuaderno o doc del procedimiento si hace falta. Prioridad de `.env` frente al entorno del proceso y aviso de que `.env` no va a git. |
+| `## Comprobaciones` | Comandos de linter, formato, tests y migración en un único bloque `bash`, con un comentario de qué hace cada comando y sin cifras de recuento. |
+| `## Documentación` | Opcional. Lista de enlaces a `docs/*.md` y `AGENTS.md` con una línea de propósito cada uno. |
+
+`## Configuración en .env` y `## Documentación` se omiten si no aplican. Una sección sin datos no se rellena con «No aplica».
 
 ## Estilo del README
 
-- Tablas markdown para variables de entorno y códigos de error.
+- Tablas markdown para los grupos de variables en `## Configuración en .env`; sin tabla de códigos de error.
 - Bloques `> **Aviso**` para riesgos legales, términos de terceros o datos sensibles cuando aplique.
 - Comandos en fences con el gestor real del repo (`uv`, `docker compose`, scripts en `scripts/`).
+- Sin recuentos de tests, tablas, migraciones o contratos; sin tutoriales paso a paso de servicios externos o de migración; sin enumeración exhaustiva de variables; sin descripciones de funcionalidades ni cuadernos; sin estado de fases.
 - La licencia SPDX y el texto completo viven en `LICENSE` y `NOTICE`; el README no necesita sección `## Licencia` salvo que el equipo quiera una línea al pie (fork, autor upstream).
 
 ## Otros ficheros de raíz

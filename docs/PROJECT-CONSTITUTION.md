@@ -7,7 +7,7 @@
 | Fichero | Qué trae |
 |---|---|
 | `docs/CONSTITUTION.md` | `## Objetivo`, `## Alcance` (lo que entra y lo que queda fuera), `## Principios` y, si el proyecto trata datos personales, `## Datos personales`. |
-| `AGENTS.md` | Una frase de identificación, el enlace a `docs/CONSTITUTION.md`, y `## Documentos` (una línea por fichero existente, cada uno con un rol distinto: README uso y comandos, constitución normas, arquitectura capas y fronteras, etc.), `## Comandos`, `## Cómo se trabaja` (modo y rama base) y `## Idioma`. Sin listar `.gitignore` ni artefactos APM. |
+| `AGENTS.md` | Una frase de identificación, el enlace a `docs/CONSTITUTION.md`, y `## Documentos` (una línea por fichero existente, cada uno con un rol distinto: README requisitos, arranque, variables esenciales y mapa de documentación; constitución normas; arquitectura capas y fronteras; etc.), `## Comandos`, `## Cómo se trabaja` (modo y rama base) y `## Idioma`. Sin listar `.gitignore` ni artefactos APM. |
 | `CLAUDE.md` | La línea `@AGENTS.md`, para que Claude Code lea `AGENTS.md`. Solo si Claude Code está instalado en el proyecto (`.claude/agents`). |
 
 `## Datos personales` sale de la plantilla `assets/datos-personales.md` de `data-protection-guideline`, con sus cuatro campos: rol en el tratamiento, interesados, categorías especiales y estado de la DPIA. Con esa sección, la guía actúa en cada tarea ([Protección de datos](DATA-PROTECTION.md)).
