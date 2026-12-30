@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { PLUGIN_DIR, apply } from "../.apm/skills/setup-rules-guard/scripts/setup-rules-guard.mjs";
+import { assertR5Message } from "./assert-r5-message.mjs";
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 
@@ -54,10 +55,17 @@ async function load() {
   };
 }
 
+const { check: checkR5 } = await import(pathToFileURL(join(project, PLUGIN_DIR, "rules/r5-env-file.mjs")).href);
+const MESSAGE = checkR5({ tool: "Read", input: { file_path: ".env" }, commands: [] });
+
 const rejects = async (hook, event, rule) => {
   await assert.rejects(async () => hook(event), (error) => {
     assert.ok(error instanceof Error);
     assert.match(error.message, new RegExp(`^${rule} ·`));
+    if (rule === "R5") {
+      assertR5Message(error.message);
+      assert.equal(error.message, MESSAGE);
+    }
     return true;
   });
 };

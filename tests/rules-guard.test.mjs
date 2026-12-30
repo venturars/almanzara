@@ -6,6 +6,7 @@ import { cpSync, mkdtempSync, realpathSync, mkdirSync, readFileSync, readdirSync
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertR5Message } from "./assert-r5-message.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGE = join(root, "rules-guard-claude");
@@ -224,7 +225,8 @@ test("r5_el_env_no_se_lee_ni_se_sube", () => {
     ],
     "R5",
   );
-  assert.match(run(read("/p/.env"), team).reason, /nunca el valor/);
+  assertR5Message(run(read("/p/.env"), team).reason);
+  assertR5Message(run(bash("cat .env"), team).reason);
 });
 
 test("r6_el_orquestador_no_espera_con_ordenes_vacias", () => {
@@ -717,7 +719,7 @@ test("r5_grep_y_mas_lectores_del_env", () => {
     ],
     "R5",
   );
-  assert.match(run(grep("/p/.env"), team).reason, /nunca el valor/);
+  assertR5Message(run(grep("/p/.env"), team).reason);
 });
 
 test("r6_solo_sleep_y_true_o_dos_puntos_solos", () => {

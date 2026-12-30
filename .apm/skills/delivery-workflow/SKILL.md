@@ -69,18 +69,19 @@ Las guías, por su checklist; un artículo, solo si lo cita un ítem aplicable. 
 
 #### Formato del encargo
 
-Todo encargo del ciclo empieza con este bloque, una clave por línea (ASCII, sin ramas); el resto va **después**:
+Comprueba antes de lanzar que el encargo cumple esta plantilla, una clave por línea; el resto va después; `Reporte:` solo si el agente lo exige:
 
 ```text
 Issue: <N>
 Huella: <hex>
 Ronda: <0-7|cierre>
 Task: <TASK-NN|TASK-NN TASK-MM|->
+Reporte: <ruta>
 ```
 
 - **`Huella:`** la de `issue-spec top-hash`, `status` o `revision`.
-- **`Ronda:`** `0` en la spec; `1`–`7` en rondas de código; `cierre` en el cierre del bloque y en observaciones.
-- **`Task:`** los `TASK-NN` de la llamada, separados por espacio; `-` si no aplica (`legal-advisor`).
+- **`Ronda:`** `0` en la spec; `1`–`7` en rondas de código; `cierre` en cierre y observaciones.
+- **`Task:`** los `TASK-NN`, separados por espacio; `-` si no aplica (`legal-advisor`).
 
 Patrón de parseo:
 
@@ -91,7 +92,7 @@ Patrón de parseo:
 ^Task:\s+((?:TASK-[0-9]{2}(?:\s+TASK-[0-9]{2})*)|-)\s*$
 ```
 
-`Ronda: N` (1–7) casa con el comentario `<!-- Ronda N -->` y `Ronda: cierre` con `<!-- Cierre -->`.
+`Ronda: N` (1–7) casa con `<!-- Ronda N -->` y `Ronda: cierre` con `<!-- Cierre -->`.
 
 El encargo a `code-developer`, `code-tester`, `concept-developer` y `concept-tester` añade una línea `Reporte: <ruta>` con un fichero fuera del repositorio, uno por llamada: `<tmp>/delivery-<N>-r<ronda>-<paso>/<agente>.md` (`<tmp>/delivery-295-r5-2.2/code-tester.md`): `<N>` la issue, `<ronda>` la ronda de código de la llamada (en el cierre, la última) y `<paso>` el número del paso de «Ciclo completo» que la lanza. Si un mismo paso lanza dos veces el mismo agente con la misma ronda, la segunda lleva el sufijo `-2`. `<tmp>` es el directorio temporal del sistema. El fichero es temporal: solo sirve durante el ciclo. El agente deja ahí el reporte completo, lo publica en la issue con `issue-spec comment` (primera línea `<!-- Reporte <agente> -->`) y devuelve al chat como mucho 10 líneas: el veredicto, sus hallazgos con `fichero:línea` y el enlace al comentario. Si no puede escribirlo o el encargo no trae `Reporte:`, devuelve el reporte completo en el chat. Los comentarios de ronda y de cierre, el encargo de `legal-advisor` y el de la ronda siguiente toman las listas de esas líneas y enlazan el reporte; si el agente dice que no caben, toman las que faltan del fichero; si no existe o el agente devolvió el reporte completo en el chat, las toman de su respuesta.
 

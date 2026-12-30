@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { check as r7Check } from "../rules-guard-claude/.apm/hooks/scripts/rules/r7-encargo.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILL_DIR = join(root, ".apm/skills/delivery-workflow");
@@ -387,7 +388,7 @@ test("code_developer_continuado_lee_solo_su_task", () => {
   assert.ok(validation, "code-developer debe tener el paso 2 de Validación");
   assert.match(
     validation,
-    /Si la sesión es nueva, lee los documentos del proyecto que existan: `docs\/CONSTITUTION\.md`, `docs\/STYLE\.md`, `docs\/ARCHITECTURE\.md` y `docs\/COMMANDS\.md`/,
+    /Si la sesión es nueva, lee los documentos del proyecto que existan \(`docs\/CONSTITUTION\.md` y `docs\/ARCHITECTURE\.md`\), `docs\/STYLE\.md` y `docs\/COMMANDS\.md` solo si el campo `docs` del JSON que devuelve `node "<carpeta de la skill setup-constitution>\/scripts\/setup-constitution\.mjs" detect` los nombra/,
     "sesión nueva: lee los documentos del proyecto",
   );
   assert.match(validation, /read N --section spec,plan --task TASK-NN --round R/, "sesión nueva: spec, plan y task de la ronda");
@@ -770,4 +771,97 @@ test("code_tester_separa_fallos_preexistentes", () => {
   assert.ok(onFailure, "code-tester dice qué hacer si un test falla");
   assert.match(onFailure, /Si ya fallaba en la suite de partida, anótalo en los fallos preexistentes: no cambia el veredicto/);
   assert.match(onFailure, /Si no, el veredicto es fallo/);
+});
+
+test("plantilla_literal_bloque_fijo", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const format = skill.split("#### Formato del encargo")[1]?.split("#### Ciclo completo")[0] ?? "";
+  assert.match(
+    format,
+    /```text\nIssue: <N>\nHuella: <hex>\nRonda: <0-7\|cierre>\nTask: <TASK-NN\|TASK-NN TASK-MM\|->\nReporte: <ruta>\n```/,
+    "Formato del encargo: plantilla literal con las cinco líneas en orden",
+  );
+  assert.match(
+    format,
+    /Comprueba antes de lanzar que el encargo cumple esta plantilla/,
+    "Formato del encargo: comprobación previa al lanzamiento",
+  );
+  const sample = (report) =>
+    `Issue: 448\nHuella: 11fe2931e89a25ec\nRonda: 2\nTask: TASK-03\n${report}\n\nresto del encargo`;
+  for (const agent of ISSUE_SPEC_CYCLE_AGENTS.map((f) => f.replace(".agent.md", ""))) {
+    assert.equal(
+      r7Check({
+        tool: "Agent",
+        input: { subagent_type: agent, prompt: sample("Reporte: /tmp/delivery-448-r2-2.1/code-developer.md") },
+      }),
+      null,
+      `R7 acepta el encargo de ${agent} con la plantilla literal`,
+    );
+  }
+  assert.match(
+    r7Check({ tool: "Agent", input: { subagent_type: "code-developer", prompt: sample("") } }),
+    /^R7 ·/,
+    "CB-01: sin Reporte: el encargo sigue rechazándose",
+  );
+});
+
+test("preflight_de_edicion_en_los_cuatro_agentes", () => {
+  for (const file of ISSUE_SPEC_CYCLE_AGENTS) {
+    const text = readFileSync(join(AGENTS, file), "utf8");
+    const start = text.indexOf("3. **Procesamiento:**");
+    const end = text.indexOf("\n## 4. Herramientas", start);
+    const processing = start === -1 ? "" : text.slice(start, end === -1 ? undefined : end);
+    assert.ok(processing, `${file}: sección Procesamiento`);
+    for (const pattern of [
+      /antes de cada `edit`/i,
+      /`grep -n`/,
+      /`read` con `offset` y `limit`/,
+      /copia el `oldString` del texto leído/,
+      /el `newString` difiere/,
+      /si el fichero es nuevo o la sección no existe, usa `write` en vez de `edit`/,
+      /no reintentes la misma edición sin releer/,
+    ]) {
+      assert.match(processing, pattern, `${file}: preflight de edición (${pattern})`);
+    }
+    if (file === "concept-tester.agent.md") {
+      assert.match(processing, /Preflight de edición del fichero de reporte/, `${file}: el preflight se limita al reporte`);
+      assert.match(processing, /No edita el repositorio ni la issue: solo escribe el fichero de `Reporte:` fuera del repositorio/, `${file}: solo escribe el reporte`);
+    }
+  }
+});
+
+test("lectura_condicional_de_docs_opcionales_en_los_cuatro_agentes", () => {
+  for (const file of ISSUE_SPEC_CYCLE_AGENTS) {
+    const text = readFileSync(join(AGENTS, file), "utf8");
+    assert.ok(text.includes("docs/STYLE.md"), `${file}: nombra docs/STYLE.md`);
+    assert.ok(text.includes("docs/COMMANDS.md"), `${file}: nombra docs/COMMANDS.md`);
+    assert.match(
+      text,
+      /el campo `docs` del JSON que devuelve `node "<carpeta de la skill setup-constitution>\/scripts\/setup-constitution\.mjs" detect`/,
+      `${file}: condiciona la lectura al campo docs del JSON de detect`,
+    );
+    assert.match(text, /sin sondear su existencia con `read`, `grep` ni `glob`/, `${file}: no sondea con read, grep ni glob`);
+    assert.doesNotMatch(text, /aparece[n]? en la salida de `check-status` o `detect`/, `${file}: sin la condición anterior`);
+    const existentes = text.match(/documentos del proyecto que existan[^)]*\)/);
+    if (existentes) {
+      assert.doesNotMatch(existentes[0], /docs\/(?:STYLE|COMMANDS)\.md/, `${file}: las dos rutas fuera de la lista incondicional`);
+    }
+  }
+});
+
+test("lista_minima_de_herramientas_en_los_cuatro_agentes", () => {
+  const needed = ["`read`", "`write`", "`edit`", "`grep`", "`glob`", "`shell`", "`execute` para MCP", "`subagent`"];
+  for (const file of ISSUE_SPEC_CYCLE_AGENTS) {
+    const text = readFileSync(join(AGENTS, file), "utf8");
+    const tools = text.split("## 4. Herramientas y APIs Asignadas")[1]?.split(/\n## /)[0] ?? "";
+    assert.ok(tools, `${file}: sección Herramientas y APIs Asignadas`);
+    for (const tool of needed) assert.ok(tools.includes(tool), `${file}: lista mínima incluye ${tool}`);
+    assert.match(tools, /se usan solo las que permite «Contexto y Alcance»/, `${file}: acota las herramientas al contexto`);
+    assert.match(tools, /`subagent` lo lanza solo el orquestador/, `${file}: subagent solo lo lanza el orquestador`);
+    assert.match(tools, /no inventes otros nombres como `exec`/, `${file}: prohíbe nombres inventados como exec`);
+    if (file === "concept-tester.agent.md") {
+      assert.match(tools, /no edita el repositorio ni la issue/, `${file}: no edita el repositorio ni la issue`);
+      assert.match(tools, /`write`\/`edit` solo escriben el fichero de `Reporte:` fuera del repositorio/, `${file}: escribe solo el reporte`);
+    }
+  }
 });
