@@ -242,9 +242,53 @@ test("agentes_del_ciclo_sin_reporte_devuelven_todo", () => {
 test("orquestador_no_repite_suite", () => {
   const skill = readFileSync(SKILL, "utf8");
   const flows = readFileSync(join(referencesDir, "flows.md"), "utf8");
+  // Las comprobaciones se nombran en «Salidas acotadas» para acotar su salida; fuera de ahí, el orquestador no las lanza.
+  const salidas = skill.split("#### Salidas acotadas")[1]?.split("#### Formato del encargo")[0] ?? "";
+  const resto = skill.replace(salidas, "");
 
   assert.match(skill, /No vuelve a ejecutar la suite, tests ni linters después del commit final ni con la issue ya Implementada/);
-  assert.doesNotMatch(`${skill}\n${flows}`, /\b(?:node --test|pnpm (?:run )?test|npm (?:run )?test|pytest|ruff (?:check|format)|lint-imports)\b/i);
+  assert.ok(salidas, "SKILL debe incluir Salidas acotadas");
+  assert.doesNotMatch(`${resto}\n${flows}`, /\b(?:node --test|pnpm (?:run )?test|npm (?:run )?test|pytest|ruff (?:check|format)|lint-imports)\b/i);
+});
+
+test("la skill del orquestador pide git diff --stat antes del diff acotado y prohíbe combinar git status con volcados de ficheros", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const salidas = skill.split("#### Salidas acotadas")[1]?.split("#### Formato del encargo")[0] ?? "";
+
+  assert.ok(salidas, "SKILL debe incluir Salidas acotadas");
+  assert.match(salidas, /`git diff --stat`[^\n]*`git diff -- <fichero>`/, "pide --stat y después el diff por fichero");
+  assert.ok(
+    salidas.indexOf("`git diff --stat`") < salidas.indexOf("`git diff -- <fichero>`"),
+    "el stat va antes del diff acotado",
+  );
+  assert.match(salidas, /no `git diff` con listas/, "prohíbe git diff con listas de ficheros");
+  assert.match(
+    salidas,
+    /ni `git status` con `cat` o `ls` largos/,
+    "prohíbe combinar git status con volcados de ficheros",
+  );
+});
+
+test("la skill del orquestador envía la salida de las comprobaciones a un fichero temporal y trae solo el veredicto al chat", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const salidas = skill.split("#### Salidas acotadas")[1]?.split("#### Formato del encargo")[0] ?? "";
+
+  assert.ok(salidas, "SKILL debe incluir Salidas acotadas");
+  assert.match(salidas, /`ruff`, `ruff format --check`, `lint-imports`, `pytest` y `alembic check`/);
+  assert.match(salidas, /y al procesar `check-status`/);
+  assert.match(salidas, /salida completa a un fichero temporal fuera del repositorio/);
+  assert.match(salidas, /al chat solo el veredicto/);
+  assert.match(salidas, /con fallos, las primeras y últimas líneas y la ruta del fichero completo/);
+  assert.match(salidas, /Como `Reporte:`, 10 líneas como mucho/);
+});
+
+test("los resúmenes y encargos citan fichero y línea sin diffs ni salidas", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const salidas = skill.split("#### Salidas acotadas")[1]?.split("#### Formato del encargo")[0] ?? "";
+
+  assert.ok(salidas, "SKILL debe incluir Salidas acotadas");
+  assert.match(salidas, /sin diffs ni salidas en `<!-- Ronda N -->`, `<!-- Cierre -->` ni encargos/);
+  assert.match(salidas, /cita `fichero:línea` y el resultado/);
 });
 
 test("code_developer_avisa_una_vez_si_falta_documentacion_de_dependencias", () => {
