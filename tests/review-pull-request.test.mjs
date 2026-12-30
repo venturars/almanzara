@@ -37,7 +37,7 @@ test('acepta una pull request de trabajo que cumple las reglas', () => {
 
 test('rechaza autodependencia hacia staging', () => {
   const errors = reviewPullRequest(validFacts({
-    selfPin: 'venturars/delivery-workflow#v1.1.2',
+    selfPin: 'venturars/almanzara#v1.1.2',
     paths: ['.github/workflows/pr-check-rules.yml'],
   }));
   assert.deepEqual(errors, ['apm.yml no lista este paquete en dependencies.apm.']);

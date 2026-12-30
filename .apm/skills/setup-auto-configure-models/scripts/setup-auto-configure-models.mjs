@@ -308,7 +308,7 @@ export async function run(argv) {
   const command = lifecycleCommand(root);
   if (!command) {
     throw new SetupAutoConfigureModelsError(
-      "No se encuentra post-apm-apply.mjs. Ejecuta apm install venturars/delivery-workflow.",
+      "No se encuentra post-apm-apply.mjs. Ejecuta apm install venturars/almanzara.",
       3,
     );
   }

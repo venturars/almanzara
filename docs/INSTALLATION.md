@@ -38,10 +38,10 @@ brew install gh node apm          # sin Homebrew: curl -sSL https://aka.ms/apm-u
 Desde la raíz del proyecto. En `--target` pon tu agente: `opencode`, `claude`, `cursor`, `codex` o varios separados por comas.
 
 ```bash
-apm install venturars/delivery-workflow --target opencode
+apm install venturars/almanzara --target opencode
 ```
 
-Sin etiqueta, APM instala la rama `staging`, que puede llevar cambios sin publicar. Para una versión publicada, añade `#` y la etiqueta de la [última release](https://github.com/venturars/delivery-workflow/releases/latest) al nombre del paquete.
+Sin etiqueta, APM instala la rama `staging`, que puede llevar cambios sin publicar. Para una versión publicada, añade `#` y la etiqueta de la [última release](https://github.com/venturars/almanzara/releases/latest) al nombre del paquete.
 
 **Con Claude Code, Cursor y Codex**, `apm install` registra además el [hook de reglas](RULES-GUARD.md): rechaza el force push, el merge por el modelo y la lectura del `.env`. Queda en `.claude/settings.json`, `.cursor/hooks.json` o `.codex/hooks.json`, según la herramienta. Si el proyecto tiene activa la aprobación de ejecutables de APM, el hook queda aparcado hasta que lo apruebes con `apm approve` ([Cómo funciona](RULES-GUARD.md#cómo-funciona)). Qué reglas comprueba cada herramienta está en [Por herramienta](RULES-GUARD.md#por-herramienta).
 
@@ -73,4 +73,4 @@ Para usar el flujo con GitLab, sigue [GITLAB.md](GITLAB.md): requisitos, token y
 ## Actualizar y desinstalar
 
 - **Actualizar:** `apm update` y haz commit de `apm.yml` y `apm.lock.yaml`. En opencode, repite además el paso de [Instalar el paquete](#instalar-el-paquete) y lanza `/setup-rules-guard`: dice si la copia de las reglas está al día y la actualiza.
-- **Desinstalar:** `apm uninstall venturars/delivery-workflow`. El `.env` es tuyo: bórralo o déjalo.
+- **Desinstalar:** `apm uninstall venturars/almanzara`. El `.env` es tuyo: bórralo o déjalo.

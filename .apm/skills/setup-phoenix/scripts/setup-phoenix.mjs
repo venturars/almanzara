@@ -374,7 +374,7 @@ export function sandboxPresence(root) {
  * Si el manifiesto del proyecto (o del paquete) declara `executables`,
  * recuerda aprobar con `apm approve`. Sin bloque executables, no exige nada.
  */
-export function executablesApproveNotes(apmYmlText, packageRef = "venturars/delivery-workflow") {
+export function executablesApproveNotes(apmYmlText, packageRef = "venturars/almanzara") {
   if (!apmYmlText || !/^\s*executables\s*:/m.test(apmYmlText)) {
     return [
       "Si el paquete declara executables (hooks) y APM tiene el gate activo, ejecuta `apm approve` para esos artefactos.",

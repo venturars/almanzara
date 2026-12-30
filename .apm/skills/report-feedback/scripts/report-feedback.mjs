@@ -19,7 +19,7 @@ export class ReportFeedbackError extends Error {
   }
 }
 
-export const FEEDBACK_REPO = "venturars/delivery-workflow";
+export const FEEDBACK_REPO = "venturars/almanzara";
 export const FEEDBACK_LABEL = "feedback";
 export const FEEDBACK_LABEL_COLOR = "5319e7";
 export const FEEDBACK_LABEL_DESCRIPTION = "Feedback del paquete desde Phoenix local";

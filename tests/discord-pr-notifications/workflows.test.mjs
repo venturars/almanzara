@@ -86,7 +86,7 @@ test('delivery-workflow publica desde su staging con la acción local confiable'
   assert.match(packagePublisher, /ref: \$\{\{ github\.sha \}\}/);
   assert.match(packagePublisher, /persist-credentials: false/);
   assert.match(packagePublisher, /uses: \.\/\.github\/actions\/discord-pr-notifications/);
-  assert.match(packagePublisher, /expected-repository: venturars\/delivery-workflow/);
+  assert.match(packagePublisher, /expected-repository: venturars\/almanzara/);
   assert.match(packagePublisher, /base-branch: staging/);
   assert.match(packagePublisher, /trigger-run-id: \$\{\{ github\.event\.workflow_run\.id \}\}/);
   assert.match(packagePublisher, /user-map: \$\{\{ vars\.DISCORD_USER_MAP \}\}/);
@@ -101,5 +101,5 @@ test('el emisor recibe secretos y token de GitHub del entorno protegido', () => 
     assert.match(workflow, /guild-id: \$\{\{ vars\.DISCORD_GUILD_ID \}\}/);
     assert.match(workflow, /channel-id: \$\{\{ vars\.DISCORD_GIT_CHANNEL_ID \}\}/);
   }
-  assert.match(packagePublisher, /expected-repository: venturars\/delivery-workflow/);
+  assert.match(packagePublisher, /expected-repository: venturars\/almanzara/);
 });
