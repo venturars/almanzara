@@ -450,7 +450,7 @@ test("sync_selects_project_manifests_and_package_docs", () => {
 });
 
 test("sync_lee_la_carpeta_anterior_del_paquete_si_la_nueva_no_existe", () => {
-  const oldRoot = ["apm_modules", "venturars", "delivery-workflow"].join("/");
+  const oldRoot = "apm_modules/venturars/delivery-workflow";
   const newRoot = "apm_modules/venturars/almanzara";
   const oldOnly = project({ files: { [`${oldRoot}/README.md`]: "# Paquete anterior\n" } });
   assert.deepEqual(projectDocuments(oldOnly), [`${oldRoot}/README.md`]);

@@ -607,6 +607,46 @@ test("versión desde un lockfile por el repositorio nuevo o el anterior", () => 
   }
 });
 
+test("versión exacta aunque otra dependencia se parezca al nombre o al repositorio", () => {
+  for (const repo of ["venturars/almanzara", "venturars/delivery-workflow"]) {
+    const similar = project();
+    writeFileSync(
+      join(similar, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "- repo_url: acme/delivery-workflow-helper",
+        "  name: delivery-workflow-helper",
+        "  version: 0.1.0",
+        `- repo_url: ${repo}`,
+        "  name: delivery-workflow",
+        "  version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(similar), "4.8.1", `${repo} con helper delante`);
+
+    const mixed = project();
+    writeFileSync(join(mixed, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+    writeFileSync(
+      join(mixed, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - resolved_commit: 1111111",
+        "    repo_url: acme/otro-paquete",
+        "    version: 1.0.0",
+        "  - resolved_commit: 2222222",
+        `    repo_url: ${repo}`,
+        "    name: delivery-workflow",
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(mixed), "4.8.1", `${repo} con resolved_commit y nombre exacto`);
+  }
+});
+
 test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () => {
   const dir = project();
   writeFileSync(join(dir, "apm.yml"), 'name: delivery-workflow\nversion: "9.8.7"\n');

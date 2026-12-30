@@ -569,10 +569,10 @@ function gitManifestFiles(root) {
 }
 
 // Rutas del paquete instalado: la del repositorio actual y, si aún no existe, la de instalaciones
-// anteriores al renombre. La antigua se compone por partes para no dejar coordenadas antiguas en el código.
+// anteriores al renombre. La segunda se conserva como compatibilidad visible con esos proyectos.
 const PACKAGE_ROOTS = [
   "apm_modules/venturars/almanzara",
-  ["apm_modules", "venturars", "delivery-workflow"].join("/"),
+  "apm_modules/venturars/delivery-workflow",
 ];
 
 // SKILL.md, *.agent.md, README.md, GLOSSARY.md y documentos de docs/ del paquete instalado,

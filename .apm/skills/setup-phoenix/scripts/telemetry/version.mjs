@@ -3,9 +3,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const PACKAGE_NAMES = new Set(["delivery-workflow"]);
-// Se conserva el nombre anterior para leer lockfiles de proyectos que ya tenían instalado el paquete.
-const PACKAGE_REPOS = [/venturars\/almanzara/, /venturars\/delivery-workflow/, /delivery-workflow/];
+const PACKAGE_NAME = "delivery-workflow";
+// Se conserva la coordenada anterior para leer lockfiles de proyectos que ya tenían instalado el paquete.
+const PACKAGE_REPOS = new Set(["venturars/almanzara", "venturars/delivery-workflow"]);
+
+const VERSION = /^\s*version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/m;
+const NAME = /^\s*name:\s*["']?([^\s"']+)/m;
+const REPO = /^\s*repo_url:\s*["']?([^\s"']+)/m;
 
 function readText(path) {
   try {
@@ -21,24 +25,72 @@ function versionFromApmYml(text) {
   return m?.[1] ?? null;
 }
 
+function repoIsPackage(repo) {
+  const path = repo
+    .replace(/^[a-z+]+:\/\/[^/]+\//i, "")
+    .replace(/\.git$/, "")
+    .replace(/#.*$/, "");
+  return PACKAGE_REPOS.has(path);
+}
+
+// Entradas de `dependencies:`, cortadas por la sangría de los elementos de lista, no por una clave concreta.
+function dependencyBlocks(text) {
+  const blocks = [];
+  let inDeps = false;
+  let baseIndent = null;
+  let current = null;
+  for (const line of text.split(/\r?\n/)) {
+    if (!inDeps) {
+      if (/^dependencies:[ \t]*(?:#.*)?$/.test(line)) inDeps = true;
+      continue;
+    }
+    if (/^\S/.test(line) && !/^-[ \t]/.test(line)) break;
+    const item = /^([ \t]*)-[ \t]/.exec(line);
+    if (item) {
+      const indent = item[1].length;
+      if (baseIndent === null || indent <= baseIndent) {
+        baseIndent = indent;
+        current = [];
+        blocks.push(current);
+      } else if (current) {
+        current.push(line);
+        continue;
+      }
+    }
+    if (current) current.push(line);
+  }
+  return blocks;
+}
+
+function versionNearExact(text, needle) {
+  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const re = new RegExp(
+    `(?:^|[\\s/"'])${escaped}(?=$|[\\s"'#.]|[.][gG][iI][tT])[\\s\\S]{0,200}?version:\\s*["']?([0-9]+\\.[0-9]+\\.[0-9]+)`,
+    "m",
+  );
+  return re.exec(text)?.[1] ?? null;
+}
+
 function versionFromLock(text) {
   if (!text) return null;
-  // Formato v1: lista dependencies con name/repo_url y version
-  const blocks = text.split(/(?=^- repo_url:|^ {2}- repo_url:)/m);
-  for (const block of blocks) {
-    if (!block.trim()) continue;
-    const name = /^\s*name:\s*["']?([^\s"']+)/m.exec(block)?.[1];
-    const repo = /^\s*(?:-\s*)?repo_url:\s*["']?([^\s"']+)/m.exec(block)?.[1];
-    const version = /^\s*version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/m.exec(block)?.[1];
+  let fromRepo = null;
+  for (const block of dependencyBlocks(text)) {
+    const body = block.join("\n");
+    const version = VERSION.exec(body)?.[1];
     if (!version) continue;
-    if (name && PACKAGE_NAMES.has(name)) return version;
-    if (repo && PACKAGE_REPOS.some((re) => re.test(repo))) return version;
+    if (NAME.exec(body)?.[1] === PACKAGE_NAME) return version;
+    const repo = REPO.exec(body)?.[1];
+    if (!fromRepo && repo && repoIsPackage(repo)) fromRepo = version;
   }
-  // Fallback: primer delivery-workflow o repositorio del paquete cerca de version
-  const loose = /(?:name:\s*delivery-workflow|repo_url:[^\n]*(?:venturars\/almanzara|delivery-workflow))[\s\S]{0,200}?version:\s*["']?([0-9]+\.[0-9]+\.[0-9]+)/.exec(
-    text,
-  );
-  return loose?.[1] ?? null;
+  if (fromRepo) return fromRepo;
+  // Respaldo: coincidencia exacta del nombre o de las coordenadas completas cerca de una versión.
+  const looseName = versionNearExact(text, `name: ${PACKAGE_NAME}`);
+  if (looseName) return looseName;
+  for (const repo of PACKAGE_REPOS) {
+    const found = versionNearExact(text, repo);
+    if (found) return found;
+  }
+  return null;
 }
 
 /**
