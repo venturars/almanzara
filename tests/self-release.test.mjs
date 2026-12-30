@@ -49,7 +49,7 @@ test('el commit de release quita la autodependencia y conserva mcp', () => {
   assert.equal(align.stdout, 'changed\n');
   const written = readFileSync(file, 'utf8');
   assert.match(written, /^version: "1\.1\.5"$/m);
-  assert.doesNotMatch(written, /delivery-workflow#/);
+  assert.doesNotMatch(written, /venturars\/almanzara#/);
   assert.doesNotMatch(written, /^ {2}apm:$/m);
   assert.match(written, /^ {2}mcp:$/m);
   assert.match(written, /name: eur-lex/);

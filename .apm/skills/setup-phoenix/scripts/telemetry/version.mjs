@@ -54,6 +54,7 @@ function dependencyBlocks(text) {
         baseIndent = indent;
         current = [line.slice(item[0].length)];
         blocks.push(current);
+        continue;
       } else if (current) {
         current.push(line);
         continue;
