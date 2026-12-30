@@ -164,11 +164,11 @@ test('el mensaje separa avisos y omite el cuerpo de la PR', () => {
 
 test('la cabecera muestra el repositorio verificado y todos los revisores', () => {
   const pr = { number: 42, title: 'Review this', body: 'Brief summary' };
-  const message = buildMessage('venturars/delivery-workflow', pr, [
+  const message = buildMessage('venturars/almanzara', pr, [
     { login: 'alice', discordId: aliceId }, { login: 'bob', discordId: bobId },
     { login: 'carol', discordId: carolId },
   ]);
-  assert.match(message, /^-----\n📦 \*\*Repositorio:\*\* venturars\/delivery-workflow/);
+  assert.match(message, /^-----\n📦 \*\*Repositorio:\*\* venturars\/almanzara/);
   assert.match(message, new RegExp(`<@${aliceId}>.*<@${bobId}>.*<@${carolId}>`));
 });
 

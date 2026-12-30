@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Feedback del paquete hacia `venturars/delivery-workflow`. Preferible generar el borrador con la skill `report-feedback` (Phoenix local). Sin pegar la transcripción completa del chat ni secretos.
+        Feedback del paquete hacia `venturars/almanzara`. Preferible generar el borrador con la skill `report-feedback` (Phoenix local). Sin pegar la transcripción completa del chat ni secretos.
   - type: textarea
     id: expected
     attributes:

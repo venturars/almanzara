@@ -577,6 +577,152 @@ test("el script de envío y los adaptadores salen con 0 ante cualquier fallo", (
   }
 });
 
+test("versión desde un lockfile por el repositorio nuevo o el anterior", () => {
+  for (const repo of ["venturars/almanzara", "venturars/delivery-workflow"]) {
+    const dir = project();
+    writeFileSync(
+      join(dir, "apm.lock.yaml"),
+      ["lockfile_version: '1'", "dependencies:", `- repo_url: ${repo}`, "  name: otro-paquete", "  version: 2.3.1", ""].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(dir), "2.3.1", repo);
+
+    // Formato que empieza por `- resolved_commit:`: se resuelve por bloques sin depender de la clave de apertura.
+    const loose = project();
+    writeFileSync(join(loose, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+    writeFileSync(
+      join(loose, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - resolved_commit: 1111111",
+        "    repo_url: acme/otro-paquete",
+        "    version: 1.0.0",
+        "  - resolved_commit: 2222222",
+        `    repo_url: ${repo}`,
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(loose), "4.8.1", `${repo} (respaldo loose)`);
+  }
+});
+
+test("versión exacta aunque otra dependencia se parezca al nombre o al repositorio", () => {
+  for (const repo of ["venturars/almanzara", "venturars/delivery-workflow"]) {
+    const similar = project();
+    writeFileSync(
+      join(similar, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "- repo_url: acme/delivery-workflow-helper",
+        "  name: delivery-workflow-helper",
+        "  version: 0.1.0",
+        `- repo_url: ${repo}`,
+        "  name: delivery-workflow",
+        "  version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(similar), "4.8.1", `${repo} con helper delante`);
+
+    const mixed = project();
+    writeFileSync(join(mixed, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+    writeFileSync(
+      join(mixed, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - resolved_commit: 1111111",
+        "    repo_url: acme/otro-paquete",
+        "    version: 1.0.0",
+        "  - resolved_commit: 2222222",
+        `    repo_url: ${repo}`,
+        "    name: delivery-workflow",
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(mixed), "4.8.1", `${repo} con resolved_commit y nombre exacto`);
+  }
+});
+
+test("versión exacta con cualquier clave de apertura, listas largas y urls con ref o ssh", () => {
+  const nameFirst = project();
+  writeFileSync(
+    join(nameFirst, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  - name: delivery-workflow-opencode-commands",
+      "    repo_url: venturars/almanzara",
+      "    version: 0.0.0",
+      "  - name: delivery-workflow",
+      "    repo_url: venturars/almanzara",
+      "    version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(nameFirst), "4.8.1");
+
+  const longBlock = project();
+  writeFileSync(join(longBlock, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+  writeFileSync(
+    join(longBlock, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  - repo_url: venturars/almanzara",
+      "    deployed_files:",
+      "      - .agents/skills/delivery-workflow/SKILL.md",
+      "      - .agents/skills/check-status/SKILL.md",
+      "      - .agents/skills/commit-changes/SKILL.md",
+      "      - .agents/skills/issue-spec/SKILL.md",
+      "      - .agents/skills/review-pr/SKILL.md",
+      "    version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(longBlock), "4.8.1");
+
+  for (const url of [
+    "https://github.com/venturars/almanzara.git#v4.8.1",
+    "git@github.com:venturars/almanzara.git",
+  ]) {
+    const withUrl = project();
+    writeFileSync(
+      join(withUrl, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - name: delivery-workflow.helper",
+        "    version: 0.1.0",
+        "  - name: delivery-workflow",
+        `    repo_url: ${url}`,
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(withUrl), "4.8.1", url);
+  }
+
+  const looseDecoy = project();
+  writeFileSync(
+    join(looseDecoy, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  name: delivery-workflow.helper",
+      "  version: 0.1.0",
+      "  name: delivery-workflow",
+      "  repo_url: https://github.com/venturars/almanzara.git#v4.8.1",
+      "  version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(looseDecoy), "4.8.1");
+});
+
 test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () => {
   const dir = project();
   writeFileSync(join(dir, "apm.yml"), 'name: delivery-workflow\nversion: "9.8.7"\n');
@@ -586,7 +732,7 @@ test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () =
   writeEnv(locked, { PHOENIX_COLLECTOR_ENDPOINT: "http://127.0.0.1:6006" });
   writeFileSync(
     join(locked, "apm.lock.yaml"),
-    ["lockfile_version: '1'", "dependencies:", "- repo_url: venturars/delivery-workflow", "  name: delivery-workflow", "  version: 2.3.1", ""].join("\n"),
+    ["lockfile_version: '1'", "dependencies:", "- repo_url: venturars/almanzara", "  name: delivery-workflow", "  version: 2.3.1", ""].join("\n"),
   );
   const bodies = [];
   const r = await sendTelemetry(
@@ -691,7 +837,7 @@ test("executablesApproveNotes menciona apm approve si hay bloque executables", (
   assert.ok(soft.some((n) => /apm approve/i.test(n)));
 
   const hard = executablesApproveNotes("name: x\nexecutables:\n  allow: {}\n");
-  assert.ok(hard.some((n) => /apm approve venturars\/delivery-workflow/.test(n)));
+  assert.ok(hard.some((n) => /apm approve venturars\/almanzara/.test(n)));
 });
 
 test("adaptadores y send.mjs no son stubs y el plugin usa el prefijo de Phoenix", () => {
