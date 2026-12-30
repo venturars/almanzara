@@ -60,7 +60,7 @@ jobs:
           guild-id: ${{ vars.DISCORD_GUILD_ID }}
           channel-id: ${{ vars.DISCORD_GIT_CHANNEL_ID }}
           user-map: ${{ vars.DISCORD_USER_MAP }}
-          expected-repository: venturars/delivery-workflow
+          expected-repository: venturars/almanzara
           base-branch: staging
           minimum-reviewers: 1
           required-check: check-rules

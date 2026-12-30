@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Deja lista la etiqueta feedback en el repositorio destino (por defecto venturars/delivery-workflow).
+# Deja lista la etiqueta feedback en el repositorio destino (por defecto venturars/almanzara).
 # Sale con 2 si la cuenta no puede crearla.
 # Sale con 3 si falta el token del .env.
 
 set -euo pipefail
 
-repo="${1:-venturars/delivery-workflow}"
+repo="${1:-venturars/almanzara}"
 label=feedback
 color=5319e7
 description="Feedback del paquete desde Phoenix local"

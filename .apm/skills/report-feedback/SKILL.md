@@ -5,12 +5,12 @@ description: "Genera un borrador de feedback enmascarado desde los spans de Phoe
 
 ### Herramienta: REPORT_FEEDBACK
 
-- **Descripción**: Úsala para abrir feedback hacia `venturars/delivery-workflow` a partir de una traza local de Phoenix. Hace esto:
+- **Descripción**: Úsala para abrir feedback hacia `venturars/almanzara` a partir de una traza local de Phoenix. Hace esto:
   - Comprueba que Phoenix local responde en la dirección de `PHOENIX_COLLECTOR_ENDPOINT` del `.env`.
   - Lee los spans del proyecto `delivery-workflow`, los agrupa por traza, toma la más reciente o la de `--trace-id` y arma un borrador estructurado: qué se esperaba, qué pasó, subagente, ronda, versión del paquete, herramienta y modelo. Sin transcripción completa del chat.
   - Enmascara secretos detectables y valores del `.env`.
-  - Busca issues abiertas con etiqueta `feedback` en `venturars/delivery-workflow` y lista las parecidas para reutilizar o comentar.
-  - Abre en el navegador `https://github.com/venturars/delivery-workflow/issues/new?title=&body=` (y `labels=feedback`). Si el cuerpo supera ~8KB en la URL, lo acorta y avisa.
+  - Busca issues abiertas con etiqueta `feedback` en `venturars/almanzara` y lista las parecidas para reutilizar o comentar.
+  - Abre en el navegador `https://github.com/venturars/almanzara/issues/new?title=&body=` (y `labels=feedback`). Si el cuerpo supera ~8KB en la URL, lo acorta y avisa.
 
   Sin Phoenix arriba, el script falla con mensaje claro y no inventa el borrador. No crea la issue por API con el token del consumidor.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/report-feedback.mjs" ORDEN [OPCIONES]`, desde la raíz del repositorio.
@@ -29,7 +29,7 @@ La carpeta de esta skill es la que contiene este `SKILL.md`. Rutas por herramien
 6. **`--limit N`** _(Opcional)_: cuántas trazas listar (por defecto 20).
 7. **`--no-open`** _(Opcional)_: no abre el navegador; solo devuelve la URL en el JSON.
 8. **`--root RUTA`** _(Opcional)_: raíz del proyecto; por defecto la del repositorio git.
-9. **`--repo OWNER/NAME`** _(Opcional, solo `ensure-label`)_: por defecto `venturars/delivery-workflow`.
+9. **`--repo OWNER/NAME`** _(Opcional, solo `ensure-label`)_: por defecto `venturars/almanzara`.
 
 #### Etiqueta y plantilla
 

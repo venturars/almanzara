@@ -40,7 +40,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const HOOKS_SH = join(repo, ".apm/skills/commit-changes/scripts/install-git-hooks.sh");
 const CHECK_SH = join(repo, ".apm/skills/check-status/scripts/check-status.sh");
 const KEY = "sk-llm-clave-MUY-secreta-789";
-const SLUG = "venturars-delivery-workflow";
+const SLUG = "venturars-almanzara";
 const git = (root, args) => execFileSync("git", args, { cwd: root });
 const walk = (root) =>
   readdirSync(root, { recursive: true }).filter((f) => String(f) !== ".git" && !String(f).startsWith(".git/")).sort();
@@ -196,7 +196,7 @@ function hookProject({ state = false, rag = false } = {}) {
   writeFileSync(join(root, "f.txt"), "x\n");
   git(root, ["add", "f.txt"]);
   git(root, ["commit", "-q", "-m", "init"]);
-  git(root, ["remote", "add", "origin", "https://github.com/venturars/delivery-workflow.git"]);
+  git(root, ["remote", "add", "origin", "https://github.com/venturars/almanzara.git"]);
   git(root, ["update-ref", "refs/remotes/origin/main", "HEAD"]);
   for (const rel of [".claude/skills/setup-docs-rag/scripts/setup-docs-rag.mjs", ".agents/skills/setup-anythingllm/scripts/setup-anythingllm.mjs"]) {
     mkdirSync(join(root, dirname(rel)), { recursive: true });
@@ -293,7 +293,7 @@ test("detect_authenticates_with_env_key_without_exposing_it", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   writeState(root, { workspace: SLUG, updated: "2026-12-17T10:00:00.000Z", documents: {} });
@@ -318,7 +318,7 @@ test("apply_creates_or_reuses_container_workspace_and_hooks", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "AGENTS.md": "# Reglas\n", "package.json": '{"name":"app"}\n' },
   });
   const docker = fakeDocker();
@@ -386,7 +386,7 @@ test("apply_is_idempotent", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const first = JSON.parse(
@@ -412,7 +412,7 @@ test("apply_is_idempotent", async () => {
 
 test("sync_selects_project_manifests_and_package_docs", () => {
   const root = project({
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: {
       "README.md": "# Demo\n",
       "docs/guia.md": "# Guía\n",
@@ -421,11 +421,11 @@ test("sync_selects_project_manifests_and_package_docs", () => {
       "CLAUDE.md": "# Reglas\n",
       "package.json": '{"name":"app"}\n',
       "go.mod": "module app\n",
-      "apm_modules/venturars/delivery-workflow/README.md": "# Paquete\n",
-      "apm_modules/venturars/delivery-workflow/GLOSSARY.md": "# Glosario\n",
-      "apm_modules/venturars/delivery-workflow/docs/guia-paquete.md": "# Guía del paquete\n",
-      "apm_modules/venturars/delivery-workflow/.apm/skills/demo/SKILL.md": "# Skill\n",
-      "apm_modules/venturars/delivery-workflow/.apm/agents/x.agent.md": "# Agente\n",
+      "apm_modules/venturars/almanzara/README.md": "# Paquete\n",
+      "apm_modules/venturars/almanzara/GLOSSARY.md": "# Glosario\n",
+      "apm_modules/venturars/almanzara/docs/guia-paquete.md": "# Guía del paquete\n",
+      "apm_modules/venturars/almanzara/.apm/skills/demo/SKILL.md": "# Skill\n",
+      "apm_modules/venturars/almanzara/.apm/agents/x.agent.md": "# Agente\n",
     },
   });
   // RF-05: projectDocFiles, AGENTS.md y CLAUDE.md, los manifiestos que conoce git y la documentación
@@ -434,11 +434,11 @@ test("sync_selects_project_manifests_and_package_docs", () => {
     "AGENTS.md",
     "CLAUDE.md",
     "README.md",
-    "apm_modules/venturars/delivery-workflow/.apm/agents/x.agent.md",
-    "apm_modules/venturars/delivery-workflow/.apm/skills/demo/SKILL.md",
-    "apm_modules/venturars/delivery-workflow/GLOSSARY.md",
-    "apm_modules/venturars/delivery-workflow/README.md",
-    "apm_modules/venturars/delivery-workflow/docs/guia-paquete.md",
+    "apm_modules/venturars/almanzara/.apm/agents/x.agent.md",
+    "apm_modules/venturars/almanzara/.apm/skills/demo/SKILL.md",
+    "apm_modules/venturars/almanzara/GLOSSARY.md",
+    "apm_modules/venturars/almanzara/README.md",
+    "apm_modules/venturars/almanzara/docs/guia-paquete.md",
     "docs/guia.md",
     "go.mod",
     "package.json",
@@ -449,9 +449,23 @@ test("sync_selects_project_manifests_and_package_docs", () => {
   assert.notEqual(uploadFilename("README.md"), uploadFilename("sub/README.md"));
 });
 
+test("sync_lee_la_carpeta_anterior_del_paquete_si_la_nueva_no_existe", () => {
+  const oldRoot = "apm_modules/venturars/delivery-workflow";
+  const newRoot = "apm_modules/venturars/almanzara";
+  const oldOnly = project({ files: { [`${oldRoot}/README.md`]: "# Paquete anterior\n" } });
+  assert.deepEqual(projectDocuments(oldOnly), [`${oldRoot}/README.md`]);
+  const both = project({
+    files: {
+      [`${oldRoot}/README.md`]: "# Paquete anterior\n",
+      [`${newRoot}/README.md`]: "# Paquete nuevo\n",
+    },
+  });
+  assert.deepEqual(projectDocuments(both), [`${newRoot}/README.md`]);
+});
+
 test("sync_removes_excluded_and_oversized_files", () => {
   const root = project({
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: {
       "README.md": "# Demo\n",
       "CHANGELOG.md": "x\n",
@@ -474,22 +488,22 @@ test("sync_removes_excluded_and_oversized_files", () => {
 
 test("workspace_name_uses_origin_owner_repo_or_folder_fallback", async () => {
   for (const [remote, want] of [
-    ["git@github.com:venturars/delivery-workflow.git", SLUG],
-    ["https://github.com/venturars/delivery-workflow.git", SLUG],
-    ["ssh://git@host/venturars/delivery-workflow.git", SLUG],
-    ["/ruta/local/venturars/delivery-workflow", SLUG],
+    ["git@github.com:venturars/almanzara.git", SLUG],
+    ["https://github.com/venturars/almanzara.git", SLUG],
+    ["ssh://git@host/venturars/almanzara.git", SLUG],
+    ["/ruta/local/venturars/almanzara", SLUG],
     ["https://github.com/owner/repo", "owner-repo"],
   ]) {
     assert.equal(workspaceNameFromRemote(remote), want, remote);
   }
   assert.equal(slugifyWorkspace("¡!--"), "project");
   // Con origin: owner-repo; sin remoto: el nombre de la carpeta (CL-01).
-  assert.equal(await workspaceName({ root: project({ remote: "git@github.com:venturars/delivery-workflow.git" }) }), SLUG);
+  assert.equal(await workspaceName({ root: project({ remote: "git@github.com:venturars/almanzara.git" }) }), SLUG);
   const sinRemoto = project({});
   assert.equal(await workspaceName({ root: sinRemoto }), slugifyWorkspace(basename(sinRemoto)));
   // Dos clones del mismo remoto comparten workspace (CL-01).
-  const clonA = project({ remote: "https://github.com/venturars/delivery-workflow.git" });
-  const clonB = project({ remote: "git@github.com:venturars/delivery-workflow.git" });
+  const clonA = project({ remote: "https://github.com/venturars/almanzara.git" });
+  const clonB = project({ remote: "git@github.com:venturars/almanzara.git" });
   assert.equal(await workspaceName({ root: clonA }), await workspaceName({ root: clonB }));
 });
 
@@ -497,7 +511,7 @@ test("upload_replaces_workspace_document_with_same_route_without_local_state", a
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "AGENTS.md": "# Reglas\n" },
   });
   // Sin estado local, pero el workspace ya tiene un AGENTS.md ajeno: se reemplaza por ruta (RF-12).
@@ -527,7 +541,7 @@ test("detect_refuses_unmanaged_anythingllm_and_apply_chooses_free_port", async (
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
   });
   const api = fakeApi({ workspaceExists: true });
   const r = JSON.parse(
@@ -561,7 +575,7 @@ test("apply_updates_only_anythingllm_url_and_preserves_env_lines", async () => {
   const root = project({
     env: envBefore,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const out = await run(["apply", "--root", root], { probe: fakeDocker({ occupied: { 3001: "python" } }).fn, fetchFn: fakeApi().fn, sleep: async () => {} });
@@ -580,7 +594,7 @@ test("sync_uploads_changes_and_deletes_old_locations", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "git@github.com:venturars/delivery-workflow.git",
+    remote: "git@github.com:venturars/almanzara.git",
     files: { "README.md": "# Demo v1\n", "docs/guia.md": "# Guía\n", "docs/viejo.md": "# Viejo\n", "AGENTS.md": "# Reglas\n" },
   });
   writeState(root, {
@@ -729,7 +743,7 @@ test("sync_is_nonblocking_and_retries_after_api_failure", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   writeState(root, { workspace: SLUG, commit: null, documents: { "README.md": { hash: "viejo", location: "custom-documents/viejo.txt" } } });
@@ -756,7 +770,7 @@ test("sync_recovers_dead_lock_and_serializes_runs", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   // Candado vivo: no se esperan dos sincronizaciones a la vez y el candado no se toca.
@@ -782,7 +796,7 @@ test("api_key_is_never_written_to_output_log_or_sync_state", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const outs = [];
@@ -812,7 +826,7 @@ test("log_never_contains_api_key", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   // Tres desenlaces: sincronizado, saltado por candado vivo y fallido sin conexión.
@@ -837,7 +851,7 @@ test("sync_marks_rejected_file_and_continues_uploading_later_files", async () =>
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "git@github.com:venturars/delivery-workflow.git",
+    remote: "git@github.com:venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "", "docs/z.md": "# Zeta\n" },
   });
   // El estado conocía una versión anterior de docs/vacio.md: hay que quitarla del workspace aunque la subida falle.
@@ -869,7 +883,7 @@ test("sync_skips_same_failed_hash_and_retries_changed_content", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "git@github.com:venturars/delivery-workflow.git",
+    remote: "git@github.com:venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "", "docs/z.md": "# Zeta\n" },
   });
   writeState(root, {
@@ -915,7 +929,7 @@ test("sync_stops_on_network_error_and_auth_statuses", async () => {
     const root = project({
       env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
       gitignore: ".env\n",
-      remote: "git@github.com:venturars/delivery-workflow.git",
+      remote: "git@github.com:venturars/almanzara.git",
       files: { "README.md": "# Demo\n", "docs/z.md": "# Zeta\n" },
     });
     writeState(root, {
@@ -946,7 +960,7 @@ test("sync_reports_failed_count_and_paths_and_detect_counts_failed_files", async
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "", "docs/z.md": "# Zeta\n" },
   });
   // Un 200 sin location también es un rechazo del fichero (CB-01) y no corta la cola (RF-01).
@@ -971,7 +985,7 @@ test("sync_skips_all_mutations_when_accepted_file_types_is_not_ready", async () 
     const root = project({
       env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
       gitignore: ".env\n",
-      remote: "git@github.com:venturars/delivery-workflow.git",
+      remote: "git@github.com:venturars/almanzara.git",
       files: { "README.md": "# Demo\n", "docs/vacio.md": "", "docs/nuevo.md": "# Nuevo\n" },
     });
     const initial = {
@@ -1002,7 +1016,7 @@ test("sync_stops_on_collector_not_online_without_marking_file_failed", async () 
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "git@github.com:venturars/delivery-workflow.git",
+    remote: "git@github.com:venturars/almanzara.git",
     files: { "docs/a.md": "# A\n", "docs/ok.md": "# OK\n", "docs/z.md": "# Zeta\n" },
   });
   const initial = { "docs/ok.md": { hash: hash(root, "docs/ok.md"), location: "custom-documents/docs%2Fok.md.txt" } };
@@ -1030,7 +1044,7 @@ test("apply_waits_for_collector_and_retries_failed_hash", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "# Con contenido\n" },
   });
   writeState(root, {
@@ -1073,7 +1087,7 @@ test("apply_waits_for_collector_and_retries_failed_hash", async () => {
   const nunca = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const dockerNunca = fakeDocker({ container: { status: "Up 2 hours", image: IMAGE, ports: "127.0.0.1:3001->3001/tcp" } });
@@ -1102,7 +1116,7 @@ test("hook_sync_keeps_skipping_same_failed_hash", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "git@github.com:venturars/delivery-workflow.git",
+    remote: "git@github.com:venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "" },
   });
   writeState(root, {
@@ -1154,7 +1168,7 @@ test("sync_rebuilds_missing_workspace", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/guia.md": "# Guía\n" },
   });
   // El workspace desapareció (p. ej. volumen borrado): carga completa desde cero (CB-04, punto 9).
@@ -1183,7 +1197,7 @@ test("reset_deletes_only_current_workspace_and_sync_state", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   writeState(root, { workspace: SLUG, documents: {} });
@@ -1219,7 +1233,7 @@ test("reset_deletes_only_current_workspace_and_sync_state", async () => {
 test("hooks_do_not_modify_check_status_contract", () => {
   const root = mkdtempSync(join(tmpdir(), "allm-status-"));
   git(root, ["init", "-q", "-b", "1-feat-demo"]);
-  git(root, ["remote", "add", "origin", "https://github.com/venturars/delivery-workflow.git"]);
+  git(root, ["remote", "add", "origin", "https://github.com/venturars/almanzara.git"]);
   const env = { ...process.env, GITHUB_TOKEN: "", GH_TOKEN: "", GIT_WORKFLOW_TOOL: "claude", GIT_WORKFLOW_BASE: "main" };
   const status = (args) => spawnSync(CHECK_SH, args, { cwd: root, encoding: "utf8", env }).stdout;
   const sinHooks = status([]);
@@ -1274,7 +1288,7 @@ test("apply_without_api_key_starts_container_before_workspace", async () => {
 
 test("apply_with_api_key_continues_to_workspace", async () => {
   // La pasada sin clave dejó el contenedor listo; al escribir la clave, apply continúa hasta el workspace.
-  const root = project({ gitignore: ".env\n", remote: "https://github.com/venturars/delivery-workflow.git", files: { "README.md": "# Demo\n" } });
+  const root = project({ gitignore: ".env\n", remote: "https://github.com/venturars/almanzara.git", files: { "README.md": "# Demo\n" } });
   const dockerPre = fakeDocker();
   await assert.rejects(run(["apply", "--root", root], { probe: dockerPre.fn, fetchFn: fakeApi().fn }), /Falta ANYTHINGLLM_API_KEY en el \.env/);
   assert.ok(dockerPre.calls.some((c) => c.args[0] === "run"), "la pasada sin clave prepara el contenedor");
@@ -1301,7 +1315,7 @@ test("apply_reloads_everything_when_it_creates_the_workspace", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/guia.md": "# Guía\n" },
   });
   const docker = fakeDocker({ container: { status: "Up 2 hours", image: IMAGE, ports: "127.0.0.1:3001->3001/tcp" } });
@@ -1353,7 +1367,7 @@ test("apply_documents_env_example_idempotently", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const first = JSON.parse(await run(["apply", "--root", root], { probe: fakeDocker().fn, fetchFn: fakeApi().fn, sleep: async () => {} }));
@@ -1369,7 +1383,7 @@ test("apply_documents_env_example_idempotently", async () => {
   const conContenido = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", ".env.example": plantilla },
   });
   const second = JSON.parse(await run(["apply", "--root", conContenido], { probe: fakeDocker().fn, fetchFn: fakeApi().fn, sleep: async () => {} }));
@@ -1387,7 +1401,7 @@ test("apply_creates_configured_workspace_and_preserves_existing_settings", async
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n" },
   });
   const docker = fakeDocker();
@@ -1415,7 +1429,7 @@ test("apply_creates_configured_workspace_and_preserves_existing_settings", async
 
 test("apply_reports_missing_key_after_alternative_port", async () => {
   // Sin .env y con el default ocupado: apply elige 2557, crea .env con la URL y culpa de la clave, no del fichero (RF-03).
-  const root = project({ gitignore: ".env\n", remote: "https://github.com/venturars/delivery-workflow.git", files: { "README.md": "# Demo\n" } });
+  const root = project({ gitignore: ".env\n", remote: "https://github.com/venturars/almanzara.git", files: { "README.md": "# Demo\n" } });
   const docker = fakeDocker({ occupied: { 2556: "python" } });
   const api = fakeApi();
   await assert.rejects(
@@ -1433,7 +1447,7 @@ test("apply_reports_missing_key_after_alternative_port", async () => {
   // Esa misma ejecución documenta el .env.example (RF-01).
   assert.match(readFileSync(join(root, ".env.example"), "utf8"), /^# ANYTHINGLLM_API_KEY=$/m);
   // Con .env propio sin clave: conserva sus líneas y sigue señalando la clave, no al fichero.
-  const conEnv = project({ env: "# propio\nOTRA=se queda\n", gitignore: ".env\n", remote: "https://github.com/venturars/delivery-workflow.git" });
+  const conEnv = project({ env: "# propio\nOTRA=se queda\n", gitignore: ".env\n", remote: "https://github.com/venturars/almanzara.git" });
   await assert.rejects(
     run(["apply", "--root", conEnv], { probe: fakeDocker({ occupied: { 2556: "python" } }).fn, fetchFn: fakeApi().fn }),
     (e) => e instanceof SetupAnythingLlmError && e.code === 2 && /Falta ANYTHINGLLM_API_KEY en el \.env/.test(e.message),
@@ -1449,7 +1463,7 @@ test("apply_retry_failure_is_not_counted_as_updated", async () => {
   const root = project({
     env: `ANYTHINGLLM_API_KEY=${KEY}\n`,
     gitignore: ".env\n",
-    remote: "https://github.com/venturars/delivery-workflow.git",
+    remote: "https://github.com/venturars/almanzara.git",
     files: { "README.md": "# Demo\n", "docs/vacio.md": "" },
   });
   writeState(root, {

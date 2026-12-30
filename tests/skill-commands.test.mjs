@@ -151,7 +151,7 @@ test("los comandos van en un paquete aparte solo para opencode, que apm.yml decl
 
 test("la ruta relativa no es una autodependencia: ni la comprobación ni el release la tocan", () => {
   const selfRelease = join(root, ".github/scripts/self-release.py");
-  const repo = "venturars/delivery-workflow";
+  const repo = "venturars/almanzara";
   const py = (...args) => execFileSync("python3", [selfRelease, ...args], { encoding: "utf8" });
   const manifest = join(root, "apm.yml");
   assert.equal(py("pin", repo, "--file", manifest), "", "la comprobación de la pull request no ve autodependencia");
