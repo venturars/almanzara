@@ -27,9 +27,11 @@ function versionFromApmYml(text) {
 
 function repoIsPackage(repo) {
   const path = repo
+    .replace(/#.*$/, "")
     .replace(/^[a-z+]+:\/\/[^/]+\//i, "")
-    .replace(/\.git$/, "")
-    .replace(/#.*$/, "");
+    .replace(/^[^/]+@[^:]+:/, "")
+    .replace(/\/+$/, "")
+    .replace(/\.git$/i, "");
   return PACKAGE_REPOS.has(path);
 }
 
@@ -50,7 +52,7 @@ function dependencyBlocks(text) {
       const indent = item[1].length;
       if (baseIndent === null || indent <= baseIndent) {
         baseIndent = indent;
-        current = [];
+        current = [line.slice(item[0].length)];
         blocks.push(current);
       } else if (current) {
         current.push(line);
@@ -65,7 +67,7 @@ function dependencyBlocks(text) {
 function versionNearExact(text, needle) {
   const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(
-    `(?:^|[\\s/"'])${escaped}(?=$|[\\s"'#.]|[.][gG][iI][tT])[\\s\\S]{0,200}?version:\\s*["']?([0-9]+\\.[0-9]+\\.[0-9]+)`,
+    `(?:^|[\\s/"'])${escaped}(?:[.][gG][iI][tT])?(?=$|[\\s"'#])[\\s\\S]{0,200}?version:\\s*["']?([0-9]+\\.[0-9]+\\.[0-9]+)`,
     "m",
   );
   return re.exec(text)?.[1] ?? null;

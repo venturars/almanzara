@@ -586,7 +586,7 @@ test("versión desde un lockfile por el repositorio nuevo o el anterior", () => 
     );
     assert.equal(resolvePackageVersion(dir), "2.3.1", repo);
 
-    // Formato que no empieza por `- repo_url:`: solo lo reconoce el respaldo loose.
+    // Formato que empieza por `- resolved_commit:`: se resuelve por bloques sin depender de la clave de apertura.
     const loose = project();
     writeFileSync(join(loose, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
     writeFileSync(
@@ -645,6 +645,82 @@ test("versión exacta aunque otra dependencia se parezca al nombre o al reposito
     );
     assert.equal(resolvePackageVersion(mixed), "4.8.1", `${repo} con resolved_commit y nombre exacto`);
   }
+});
+
+test("versión exacta con cualquier clave de apertura, listas largas y urls con ref o ssh", () => {
+  const nameFirst = project();
+  writeFileSync(
+    join(nameFirst, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  - name: delivery-workflow-opencode-commands",
+      "    repo_url: venturars/almanzara",
+      "    version: 0.0.0",
+      "  - name: delivery-workflow",
+      "    repo_url: venturars/almanzara",
+      "    version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(nameFirst), "4.8.1");
+
+  const longBlock = project();
+  writeFileSync(join(longBlock, "apm.yml"), 'name: consumidor\nversion: "0.1.0"\n');
+  writeFileSync(
+    join(longBlock, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  - repo_url: venturars/almanzara",
+      "    deployed_files:",
+      "      - .agents/skills/delivery-workflow/SKILL.md",
+      "      - .agents/skills/check-status/SKILL.md",
+      "      - .agents/skills/commit-changes/SKILL.md",
+      "      - .agents/skills/issue-spec/SKILL.md",
+      "      - .agents/skills/review-pr/SKILL.md",
+      "    version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(longBlock), "4.8.1");
+
+  for (const url of [
+    "https://github.com/venturars/almanzara.git#v4.8.1",
+    "git@github.com:venturars/almanzara.git",
+  ]) {
+    const withUrl = project();
+    writeFileSync(
+      join(withUrl, "apm.lock.yaml"),
+      [
+        "lockfile_version: '1'",
+        "dependencies:",
+        "  - name: delivery-workflow.helper",
+        "    version: 0.1.0",
+        "  - name: delivery-workflow",
+        `    repo_url: ${url}`,
+        "    version: 4.8.1",
+        "",
+      ].join("\n"),
+    );
+    assert.equal(resolvePackageVersion(withUrl), "4.8.1", url);
+  }
+
+  const looseDecoy = project();
+  writeFileSync(
+    join(looseDecoy, "apm.lock.yaml"),
+    [
+      "lockfile_version: '1'",
+      "dependencies:",
+      "  name: delivery-workflow.helper",
+      "  version: 0.1.0",
+      "  name: delivery-workflow",
+      "  repo_url: https://github.com/venturars/almanzara.git#v4.8.1",
+      "  version: 4.8.1",
+      "",
+    ].join("\n"),
+  );
+  assert.equal(resolvePackageVersion(looseDecoy), "4.8.1");
 });
 
 test("versión desde apm.yml o apm.lock.yaml y metadatos del envío", async () => {
