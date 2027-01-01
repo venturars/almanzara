@@ -32,7 +32,7 @@ JSON por stdout, con las claves en inglés y los textos en español:
   "verdict": "fail",
   "commands": [
     { "name": "lint", "status": "pass", "duration": 812 },
-    { "name": "format", "status": "fail", "duration": 401, "lines": ["error: algo falló"] }
+    { "name": "format", "status": "fail", "duration": 401, "lines": ["error: algo falló"], "file": "/tmp/checks-format-....log" }
   ]
 }
 ```
@@ -43,6 +43,7 @@ JSON por stdout, con las claves en inglés y los textos en español:
   - `status`: `pass`, `fail`, `preexisting` (solo con `--baseline`) o `missing`.
   - `duration`: milisegundos que tardó el comando; 0 en `missing`.
   - `lines`: solo en `fail` y `preexisting`. Como mucho las 20 líneas finales de su salida, sin códigos de color y con los secretos redactados: una línea con un secreto se cambia por `[redactado: tipo]`. Con el tiempo agotado es `["tiempo agotado"]`; un comando que no se pudo lanzar lleva su error en las líneas.
+  - `file`: solo en `fail` y `preexisting`. Ruta del fichero temporal, fuera del repositorio y con permisos de solo dueño, que guarda la salida completa del comando. El fichero se borra cuando la comprobación pasa; el orquestador puede dar esta ruta al chat para consultar el detalle sin volcar toda la salida.
 
 ## Códigos de salida
 

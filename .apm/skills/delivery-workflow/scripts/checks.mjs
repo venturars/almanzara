@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { createWriteStream, realpathSync } from "node:fs";
+import { readFile, unlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -160,7 +162,8 @@ function collectLines(stream) {
 }
 
 // Un comando en la shell, desvinculado: al agotar el tiempo se mata su grupo de procesos entero.
-function launchCommand(command, { cwd, timeout }) {
+// Si se pasa `sink`, cada trozo de salida se escribe también tal cual para guardar la salida completa.
+function launchCommand(command, { cwd, timeout, sink }) {
   return new Promise((resolve) => {
     let settled = false;
     let timedOut = false;
@@ -171,6 +174,10 @@ function launchCommand(command, { cwd, timeout }) {
     } catch (error) {
       resolve({ timedOut: false, code: null, stdout: [], stderr: [], error: error.message });
       return;
+    }
+    if (sink) {
+      child.stdout.on("data", (chunk) => sink.write(chunk));
+      child.stderr.on("data", (chunk) => sink.write(chunk));
     }
     const stdout = collectLines(child.stdout);
     const stderr = collectLines(child.stderr);
@@ -201,17 +208,38 @@ function launchCommand(command, { cwd, timeout }) {
   });
 }
 
+// La salida completa de una comprobación se guarda en un temporal fuera del repositorio.
+function outputPath(name) {
+  return join(tmpdir(), `checks-${name}-${randomUUID()}.log`);
+}
+
 async function executeCheck(name, command, { root, timeout }) {
   const started = Date.now();
-  const result = await launchCommand(command, { cwd: root, timeout });
+  const file = outputPath(name);
+  const sink = createWriteStream(file, { mode: 0o600 });
+  let wroteFile = true;
+  sink.on("error", () => {
+    wroteFile = false;
+  });
+  const closed = new Promise((resolve) => sink.once("close", resolve));
+  const result = await launchCommand(command, { cwd: root, timeout, sink });
   const duration = Date.now() - started;
-  if (result.timedOut) return { name, status: "fail", duration, lines: ["tiempo agotado"] };
-  if (result.code === 0) return { name, status: "pass", duration };
   const output = [...result.stdout, ...result.stderr].join("\n").trim();
+  if (!result.timedOut && result.code !== 0 && !output) {
+    sink.write(`No se pudo lanzar el comando: ${result.error ?? `terminó con el código ${result.code}`}\n`);
+  }
+  sink.end();
+  await closed;
+  const saved = wroteFile ? { file } : {};
+  if (result.timedOut) return { name, status: "fail", duration, lines: ["tiempo agotado"], ...saved };
+  if (result.code === 0) {
+    await unlink(file).catch(() => {});
+    return { name, status: "pass", duration };
+  }
   const lines = excerptLines(
     output || `No se pudo lanzar el comando: ${result.error ?? `terminó con el código ${result.code}`}`,
   );
-  return { name, status: "fail", duration, lines };
+  return { name, status: "fail", duration, lines, ...saved };
 }
 
 // La raíz del repositorio: de ahí se leen los ficheros y desde ahí se lanzan los comandos.
