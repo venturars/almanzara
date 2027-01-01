@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -93,6 +93,26 @@ test("un lint que falla da fail, las últimas 20 líneas y salida 1", async () =
   const result = cli(root, "run");
   assert.equal(result.status, 1);
   assert.equal(JSON.parse(result.stdout).verdict, "fail");
+});
+
+test("un fallo guarda la salida completa en un temporal fuera del repositorio y devuelve su ruta", async () => {
+  const command = 'i=1; while [ $i -le 25 ]; do echo "línea $i"; i=$((i+1)); done; exit 3';
+  const root = repo(COMANDOS({ lint: command }));
+  const report = JSON.parse(await run(["run"], { cwd: root }));
+  const lint = report.commands.find((item) => item.name === "lint");
+  assert.equal(lint.status, "fail");
+  assert.equal(typeof lint.file, "string");
+  assert.ok(lint.file.startsWith(tmpdir()), "el temporal queda fuera del repositorio");
+  assert.equal(lint.file.startsWith(root), false);
+  assert.equal(
+    readFileSync(lint.file, "utf8"),
+    `${Array.from({ length: 25 }, (_, i) => `línea ${i + 1}`).join("\n")}\n`,
+  );
+  assert.equal(statSync(lint.file).mode & 0o777, 0o600);
+  unlinkSync(lint.file);
+  for (const item of report.commands.filter((item) => item.status === "pass")) {
+    assert.equal("file" in item, false);
+  }
 });
 
 test("las líneas de un fallo van sin códigos de color", async () => {
@@ -245,6 +265,8 @@ test("con --baseline un fallo que ya estaba en la partida da preexisting y no tu
   const lint = report.commands.find((item) => item.name === "lint");
   assert.equal(lint.status, "preexisting");
   assert.deepEqual(lint.lines, ["error de lint"]);
+  assert.ok(lint.file && existsSync(lint.file), "el fallo preexistente conserva la ruta de su salida completa");
+  unlinkSync(lint.file);
   // CB-04: la partida no toca a missing ni a pass.
   assert.equal(report.commands.find((item) => item.name === "format").status, "missing");
   assert.equal(report.commands.find((item) => item.name === "tests").status, "pass");
