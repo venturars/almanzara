@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -262,6 +262,53 @@ test("opencode_no_recorta_herramientas_fuera_de_alcance", async () => {
       assert.equal(output.metadata, undefined);
     }
   } finally {
+    dispose();
+  }
+});
+
+test("opencode_acota_los_temporales_a_50_y_borra_el_mas_antiguo", async () => {
+  const { after, dispose } = await load();
+  const prefixed = () => readdirSync(tmpdir()).filter((name) => name.startsWith("delivery-workflow-output-"));
+  const before = prefixed().length;
+  const paths = [];
+  try {
+    // 52 recortes seguidos: con el 51 se borra el primero y quedan acotados a 50.
+    for (let i = 0; i < 52; i++) {
+      const output = { output: bigText() };
+      await after({ tool: "shell", sessionID: "root" }, output);
+      paths.push(output.metadata.fullOutputPath);
+    }
+    assert.throws(() => statSync(paths[0]));
+    assert.throws(() => statSync(paths[1]));
+    assert.ok(statSync(paths[51]).isFile());
+    assert.equal(prefixed().length, before + 50);
+  } finally {
+    dispose();
+    // El `dispose` de la instancia borra los temporales que quedan.
+    assert.equal(prefixed().length, before);
+  }
+});
+
+test("opencode_stderr_roto_no_interrumpe_ni_altera_la_salida", async () => {
+  const { after, dispose } = await load();
+  const token = `sk-${"q2w3e4r5t6".repeat(3)}`;
+  const original = process.stderr.write;
+  process.stderr.write = () => { throw new Error("stderr roto"); };
+  try {
+    // El diagnóstico no puede escribir y aun así la llamada sigue y la salida pasa intacta.
+    const broken = {};
+    Object.defineProperty(broken, "output", { get: () => { throw new Error(`fallo con ${token}`); } });
+    await after({ tool: "shell", sessionID: "root" }, broken);
+    assert.equal(broken.metadata, undefined);
+    // La salida no se toca: leerla sigue lanzando lo mismo.
+    await assert.rejects(async () => broken.output, /fallo con/);
+    // El hook sigue funcionando después del fallo de stderr: el siguiente recorte sale bien.
+    const output = { output: bigText() };
+    await after({ tool: "shell", sessionID: "root" }, output);
+    assert.equal(output.metadata.truncated, true);
+    assert.ok(output.output.length <= 10000);
+  } finally {
+    process.stderr.write = original;
     dispose();
   }
 });

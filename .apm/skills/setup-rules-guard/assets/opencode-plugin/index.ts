@@ -4,7 +4,7 @@
 // deja en esta misma carpeta) y rechaza lanzando un error con el motivo de la regla.
 // Un error propio no rechaza: se escribe por stderr y la llamada pasa.
 import { randomBytes } from "node:crypto";
-import { chmodSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -33,10 +33,14 @@ export const OUTPUT_LIMIT = 10_000;
 const HEAD_LINES = 40;
 const TAIL_LINES = 20;
 const OUTPUT_PREFIX = "delivery-workflow-output-";
+const MAX_OUTPUT_FILES = 50;
 const REDACTED = "[REDACTED]";
 
 /** Sesiones hijas (subagentes), por `session.created` con `parentID`. */
 const childSessions = new Set<string>();
+
+/** Temporales creados por llamadas directas a `truncateOutput` sin instancia de plugin. */
+const standaloneOutputFiles: string[] = [];
 
 let projectDir = process.cwd();
 
@@ -108,7 +112,11 @@ function diagnostic(error: unknown): void {
   } catch {
     /* sin detalle */
   }
-  process.stderr.write(`rules-guard: error propio, la salida pasa: ${detail}\n`);
+  try {
+    process.stderr.write(`rules-guard: error propio, la salida pasa: ${detail}\n`);
+  } catch {
+    /* sin salida de diagnóstico */
+  }
 }
 
 function completedResult(event: ToolEvent | undefined): ToolOutput | undefined {
@@ -117,10 +125,28 @@ function completedResult(event: ToolEvent | undefined): ToolOutput | undefined {
   return after.result && typeof after.result === "object" ? after.result : undefined;
 }
 
-function writeFullOutput(content: string): string {
+function removeOutputFile(path: string): void {
+  try {
+    rmSync(path, { force: true });
+  } catch {
+    /* ignore */
+  }
+}
+
+function writeFullOutput(content: string, files: string[]): string {
   const path = join(tmpdir(), `${OUTPUT_PREFIX}${Date.now()}-${randomBytes(8).toString("hex")}.txt`);
-  writeFileSync(path, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
-  chmodSync(path, 0o600);
+  try {
+    writeFileSync(path, content, { encoding: "utf8", flag: "wx", mode: 0o600 });
+    chmodSync(path, 0o600);
+  } catch (error) {
+    removeOutputFile(path);
+    throw error;
+  }
+  files.push(path);
+  while (files.length > MAX_OUTPUT_FILES) {
+    const oldest = files.shift();
+    if (oldest) removeOutputFile(oldest);
+  }
   return path;
 }
 
@@ -159,6 +185,10 @@ function buildTruncated(fullText: string, path: string): string {
  * no aplica o si un error propio impide recortar.
  */
 export function truncateOutput(event: ToolEvent, output?: ToolOutput): ToolOutput | undefined {
+  return truncateOutputWith(event, output, standaloneOutputFiles);
+}
+
+function truncateOutputWith(event: ToolEvent, output: ToolOutput | undefined, files: string[]): ToolOutput | undefined {
   try {
     const target = (output && typeof output === "object" ? output : undefined) ?? completedResult(event);
     if (!target) return output;
@@ -170,7 +200,7 @@ export function truncateOutput(event: ToolEvent, output?: ToolOutput): ToolOutpu
     if (typeof value !== "string" || value.length <= OUTPUT_LIMIT) return output;
 
     const masked = maskSecrets(value, readEnvText());
-    const path = writeFullOutput(masked);
+    const path = writeFullOutput(masked, files);
     target.output = buildTruncated(masked, path);
     const metadata =
       target.metadata && typeof target.metadata === "object" && !Array.isArray(target.metadata) ? target.metadata : {};
@@ -225,6 +255,7 @@ export async function setup(ctx: PluginCtx) {
   const cwd = ctx.location?.directory || process.cwd();
   projectDir = cwd;
   const controller = new AbortController();
+  const outputFiles: string[] = [];
 
   if (ctx.event?.subscribe) {
     void (async () => {
@@ -257,7 +288,7 @@ export async function setup(ctx: PluginCtx) {
   try {
     await ctx.tool.hook("execute.after", async (event, output) => {
       try {
-        truncateOutput(event, output);
+        truncateOutputWith(event, output, outputFiles);
       } catch (error) {
         diagnostic(error);
       }
@@ -267,7 +298,10 @@ export async function setup(ctx: PluginCtx) {
     diagnostic(error);
   }
 
-  return () => controller.abort();
+  return () => {
+    controller.abort();
+    for (const file of outputFiles.splice(0)) removeOutputFile(file);
+  };
 }
 
 /** Forma compatible con Plugin.define({ id, setup }) de OpenCode V2. */
