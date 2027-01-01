@@ -6,6 +6,10 @@ El ciclo solo necesita el forge: `git` y `gh` en GitHub o `curl` en GitLab. Los 
 
 Este paquete no toca la configuración personal de MCP ni de plugins de nadie. Cada persona decide qué desactiva en su equipo. Antes de cambiar algo, identifica si la entrada viene del proyecto (compartida) o de tu usuario (la usas en todos tus proyectos).
 
+## Recorte de salidas grandes en opencode
+
+El plugin de reglas de opencode registra un hook `execute.after` que recorta en origen las salidas grandes (>10.000 caracteres) de `shell` y `read` en la sesión raíz. Cuando una salida supera ese umbral, el hook guarda el texto íntegro enmascarado en un fichero del directorio temporal del sistema (`os.tmpdir()`) con prefijo `delivery-workflow-output-`, permisos `0600` y nombre único por fecha y bytes aleatorios, y sustituye la salida por un resumen (primeras ~40 líneas, línea con la cuenta de caracteres y la ruta del temporal, últimas ~20 líneas); añade `truncated: true` y `fullOutputPath` a `output.metadata` (creándolo si no existía). No recorta en subagentes ni en otras herramientas, y no compacta ni borra el historial. Esto complementa las instrucciones de limpieza suave que el paquete da a los agentes: el recorte ocurre en el plugin, antes de que la salida llegue al modelo, así que el contexto no crece con ficheros largos ni con comandos verbosos.
+
 ## Medir en Claude Code
 
 1. Abre un chat nuevo en el proyecto con la configuración que quieres medir.

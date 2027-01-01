@@ -5,7 +5,7 @@ description: "Instala en opencode el plugin que aplica las reglas R1 a R8 del pa
 
 ### Herramienta: SETUP_RULES_GUARD
 
-- **Descripción**: Úsala para dejar en opencode el mismo guardián de reglas que Claude Code, Cursor y Codex reciben por hook. APM no despliega plugins ni hooks en `.opencode/`, así que no hay camino automático: la persona la ejecuta una vez. Copia a `.opencode/plugins/delivery-workflow-rules-guard/` el plugin (`index.ts`) y una copia del script de reglas (`rules-guard.mjs`, `lib/`, `rules/`). El plugin rechaza lanzando un error con el motivo de la regla. Sin lanzarla, opencode sigue sin hook. No lee ni escribe fuera de esa carpeta.
+- **Descripción**: Úsala para dejar en opencode el mismo guardián de reglas que Claude Code, Cursor y Codex reciben por hook. APM no despliega plugins ni hooks en `.opencode/`, así que no hay camino automático: la persona la ejecuta una vez. Copia a `.opencode/plugins/delivery-workflow-rules-guard/` el plugin (`index.ts`) y una copia del script de reglas (`rules-guard.mjs`, `lib/`, `rules/`). El plugin rechaza lanzando un error con el motivo de la regla, y también instala un hook `execute.after` que recorta salidas grandes (>10.000 caracteres) de `shell` y `read` en la sesión raíz, guardando el texto íntegro enmascarado en un fichero del directorio temporal del sistema con prefijo `delivery-workflow-output-` y sustituyendo la salida por un resumen con la ruta. Sin lanzarla, opencode sigue sin hook. No lee ni escribe fuera de esa carpeta.
 - **Quién ejecuta cada orden**: lanzas tú `detect`, `apply` y `reset`. El script no pregunta.
 - **Comando de Terminal**: `node "<carpeta de esta skill>/scripts/setup-rules-guard.mjs" ORDEN [--root RUTA]`, desde la raíz del proyecto.
 
