@@ -257,6 +257,17 @@ test("write acepta cifras en código que no son comentario", () => {
   assert.equal(r.result, "creado");
 });
 
+test("write acepta cifras con # dentro de comillas en un bloque de código", () => {
+  for (const command of ["echo '# 576 tests'", 'echo "# 576 tests"']) {
+    const root = project();
+    put(root, "AGENTS.md", "# Agentes\n");
+    const from = join(root, "quoted.md");
+    writeFileSync(from, README_OK.replace("npm test", command));
+    const r = JSON.parse(run(["write", "--doc", "readme", "--from", from, "--root", root]));
+    assert.equal(r.result, "creado");
+  }
+});
+
 test("detect sugiere enlaces rotos en ficheros existentes", () => {
   const root = project();
   put(root, "README.md", "# X\n\nVer [faltante](no-existe.md).\n");

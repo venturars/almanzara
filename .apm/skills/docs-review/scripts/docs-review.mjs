@@ -102,13 +102,38 @@ const headings = (text) =>
 
 const VOLATILE_NUMBER = /\b\d+\s+(?:tests?|tablas?|migraciones?|contratos?)\b/gi;
 
+function shellCommentStart(line) {
+  let quote = null;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      continue;
+    }
+    if (ch === "\\" && quote !== "'") {
+      i++;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === '"') quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === "#") return i;
+  }
+  return -1;
+}
+
 function maskCodeKeepComments(text) {
   let out = "";
   let fence = null;
   for (const line of text.replace(/\r/g, "").split("\n")) {
     const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
     if (fence) {
-      const hash = line.indexOf("#");
+      const hash = shellCommentStart(line);
       out += hash === -1 ? line.replace(/[^\n]/g, " ") : " ".repeat(hash) + line.slice(hash);
       if (m && m[1][0] === fence.char && m[1].length >= fence.len && /^\s*$/.test(line.slice(m[0].length))) fence = null;
     } else if (m) {
