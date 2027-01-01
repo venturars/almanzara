@@ -474,20 +474,20 @@ test("concept_developer_lee_por_rangos_en_la_ronda_0", () => {
   assert.ok(line.includes("`grep -n`") && line.includes("`offset`") && line.includes("`limit`"), "Qué lee cada uno: docs por partes");
 });
 
-test("encargo_de_ronda_0_nombra_ficheros_sin_rangos", () => {
+test("encargo_de_ronda_0_nombra_ficheros_con_rangos", () => {
   const skill = readFileSync(SKILL, "utf8");
   const step1 = skill.split("1. **Spec:**")[1]?.split("2. **Rondas de código:**")[0] ?? "";
   assert.ok(step1, "Ciclo completo debe tener el paso 1 Spec");
   assert.match(step1, /`concept-developer`, ronda 0/);
-  assert.match(step1, /encargo nombra los ficheros que cita la issue/, "el encargo nombra los ficheros citados");
-  assert.match(step1, /sin rangos de líneas/, "sin rangos de líneas");
-  assert.match(step1, /rangos los localiza `concept-developer`/, "los rangos los localiza concept-developer");
+  assert.match(step1, /encargo nombra los ficheros que cita la issue con rangos localizados por el orquestador/, "el encargo nombra los ficheros citados con rangos localizados");
+  assert.doesNotMatch(step1, /sin rangos de líneas/, "el paso 1 no pide el encargo sin rangos");
 
-  // El agente espera ese encargo: los ficheros del encargo llegan sin rangos.
+  // El agente espera ese encargo: los ficheros del encargo llegan con rangos.
   const agent = readFileSync(join(AGENTS, "concept-developer.agent.md"), "utf8");
   const round0 = round0Validation(agent);
   assert.match(round0, /ficheros que nombra el encargo/);
-  assert.match(round0, /sin rangos de líneas/);
+  assert.match(round0, /El encargo los nombra con los rangos de líneas ya localizados por el orquestador/);
+  assert.doesNotMatch(round0, /sin rangos de líneas/);
 });
 
 // Limpieza del contexto y fichero de reporte: pasos 2.3, 2.4, 2.5, 3.1, 3.3 y 3.7 de «Ciclo completo».
@@ -788,6 +788,15 @@ test("orquestador_lee_por_rangos_y_no_vuelca_ficheros_ni_issue_entera", () => {
     /encargos a subagentes[^\n]*rutas con números de línea, no fragmentos copiados/,
     "los encargos a subagentes pasan rutas con números de línea, no fragmentos",
   );
+});
+
+test("regla_de_lectura_exceptua_a_concept_tester", () => {
+  const skill = readFileSync(SKILL, "utf8");
+  const rule = skill.split("\n").find((l) => l.startsWith("- **Lectura:**")) ?? "";
+  assert.match(rule, /no el cuerpo entero salvo la spec completa en ronda 0 y `concept-tester`/, "la regla general documenta la excepción de concept-tester");
+  assert.match(skill, /`concept-tester`: el cuerpo entero; único que revisa la issue acumulada/, "Qué lee cada uno dice lo mismo");
+  const tester = readFileSync(join(AGENTS, "concept-tester.agent.md"), "utf8");
+  assert.match(tester, /Lee la issue entera con `node "[^"]*issue-spec\.mjs" read N`: eres el único agente que revisa la issue acumulada/, "concept-tester coincide con la excepción");
 });
 
 test("concept_developer_y_concept_tester_acotan_codigo_y_citan_fichero_linea", () => {
